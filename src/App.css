@@ -1,0 +1,5 @@
+/* App-level overrides live here. Layout styles are colocated with
+   their components in components/layout/. */
+#root {
+  isolation: isolate;
+}

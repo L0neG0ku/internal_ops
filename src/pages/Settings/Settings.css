@@ -1,0 +1,46 @@
+.settings__panels {
+  display: grid;
+  gap: var(--gap);
+}
+
+.settings__savebar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: var(--r-lg);
+  background: var(--ink-900);
+  box-shadow: var(--shadow-pop);
+}
+
+.settings__savebar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.settings__savebar > span svg {
+  color: var(--warning);
+}
+
+.settings__savebar > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings__savebar .btn--ghost {
+  color: #c9c6da;
+}
+
+.settings__savebar .btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}

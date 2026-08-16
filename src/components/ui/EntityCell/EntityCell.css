@@ -1,0 +1,64 @@
+.entity-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.entity-cell__mark {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.entity-cell__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.entity-cell__text strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entity-cell__text small {
+  font-size: 11px;
+  color: var(--ink-400);
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.entity-cell__mark.tone-brand {
+  background: var(--brand-50);
+  color: var(--brand-600);
+}
+.entity-cell__mark.tone-success {
+  background: var(--success-soft);
+  color: var(--success);
+}
+.entity-cell__mark.tone-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.entity-cell__mark.tone-info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.entity-cell__mark.tone-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.entity-cell__mark.tone-pink {
+  background: var(--pink-soft);
+  color: #be185d;
+}

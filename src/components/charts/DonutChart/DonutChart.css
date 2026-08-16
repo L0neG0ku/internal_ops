@@ -1,0 +1,43 @@
+.donut {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.donut svg {
+  display: block;
+}
+
+.donut__track {
+  fill: none;
+  stroke: #f3f2f8;
+}
+
+.donut__segment {
+  fill: none;
+  transition: opacity 0.15s ease;
+}
+
+.donut__segment:hover {
+  opacity: 0.82;
+}
+
+.donut__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 1px;
+}
+
+.donut__center strong {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink-900);
+  letter-spacing: -0.02em;
+}
+
+.donut__center span {
+  font-size: 11px;
+  color: var(--ink-400);
+}

@@ -1,0 +1,60 @@
+.center-drawer__plan {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+
+.center-drawer__plan-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--brand-50);
+  color: var(--brand-600);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.center-drawer__plan > div {
+  flex: 1;
+  display: grid;
+  line-height: 1.3;
+}
+
+.center-drawer__plan strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.center-drawer__plan small {
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+.center-drawer__stats {
+  display: grid;
+  gap: 9px;
+}
+
+.center-drawer__stats li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.center-drawer__stats span {
+  font-size: 11.5px;
+  color: var(--ink-500);
+}
+
+.center-drawer__stats strong {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+  text-align: right;
+}

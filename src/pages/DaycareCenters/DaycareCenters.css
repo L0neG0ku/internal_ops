@@ -1,0 +1,18 @@
+.centers__plan {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  line-height: 1.3;
+}
+
+.centers__plan small {
+  font-size: 10.5px;
+  color: var(--ink-400);
+  white-space: nowrap;
+}
+
+.centers__count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-900);
+}

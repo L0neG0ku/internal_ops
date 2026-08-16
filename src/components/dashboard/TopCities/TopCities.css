@@ -1,0 +1,30 @@
+.top-cities__list {
+  display: grid;
+  gap: 12px;
+  flex: 1;
+  /* Fills the card evenly when it is stretched to match the other column */
+  align-content: space-between;
+  min-height: 150px;
+}
+
+.top-cities__row {
+  display: grid;
+  grid-template-columns: minmax(74px, 92px) minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: 10px;
+}
+
+.top-cities__name {
+  font-size: 12px;
+  color: var(--ink-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.top-cities__value {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-900);
+  text-align: right;
+}

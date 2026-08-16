@@ -1,0 +1,40 @@
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.bulk-bar.is-active {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+}
+
+.bulk-bar__count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-700);
+  white-space: nowrap;
+}
+
+.bulk-bar.is-active .bulk-bar__count {
+  color: var(--brand-700);
+}
+
+.bulk-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.bulk-bar__more.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}

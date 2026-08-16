@@ -1,0 +1,8 @@
+.sparkline {
+  width: 100%;
+  overflow: hidden;
+}
+
+.sparkline svg {
+  display: block;
+}

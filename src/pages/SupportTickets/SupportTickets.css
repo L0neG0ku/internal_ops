@@ -1,0 +1,18 @@
+.tickets__subject {
+  display: block;
+  max-width: 250px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.tickets__assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-700);
+  white-space: nowrap;
+}

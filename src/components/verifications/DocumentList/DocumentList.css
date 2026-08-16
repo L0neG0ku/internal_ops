@@ -1,0 +1,45 @@
+.doc-list {
+  display: grid;
+  gap: 8px;
+}
+
+.doc-list__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.doc-list__row.is-verified > svg {
+  color: var(--success);
+}
+
+.doc-list__row.is-missing > svg {
+  color: var(--warning);
+}
+
+.doc-list__name {
+  flex: 1;
+  font-size: 11.5px;
+  color: var(--ink-700);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-list__row.is-missing .doc-list__name {
+  color: var(--ink-500);
+}
+
+.doc-list__view {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--brand-600);
+  background: var(--brand-50);
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+}
+
+.doc-list__view:hover {
+  background: var(--brand-100);
+}

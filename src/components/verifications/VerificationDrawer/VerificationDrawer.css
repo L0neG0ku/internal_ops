@@ -1,0 +1,59 @@
+/* Only the bits unique to the verification panel live here — the entity
+   header, sections and field grid come from Drawer.css. */
+
+/* Notes + reviewer -------------------------------------------- */
+.vd__notes {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ink-800);
+  padding: 10px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vd__notes::placeholder {
+  color: var(--ink-300);
+}
+
+.vd__notes:focus {
+  border-color: var(--brand-400);
+  box-shadow: 0 0 0 3px var(--brand-50);
+}
+
+.vd__select {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vd__select select {
+  width: 100%;
+  appearance: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-800);
+  padding: 10px 32px 10px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  outline: none;
+  cursor: pointer;
+}
+
+.vd__select select:focus {
+  border-color: var(--brand-400);
+  box-shadow: 0 0 0 3px var(--brand-50);
+}
+
+.vd__select svg {
+  position: absolute;
+  right: 11px;
+  color: var(--ink-400);
+  pointer-events: none;
+}

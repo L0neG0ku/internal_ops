@@ -1,0 +1,23 @@
+export const revenue = {
+  total: 1245678,
+  changeLabel: "16% vs last month",
+  direction: "up",
+  range: "This Month",
+  points: [
+    { label: "Jul 1", value: 480000 },
+    { label: "Jul 3", value: 610000 },
+    { label: "Jul 5", value: 690000 },
+    { label: "Jul 8", value: 760000 },
+    { label: "Jul 10", value: 730000 },
+    { label: "Jul 12", value: 820000 },
+    { label: "Jul 15", value: 800000 },
+    { label: "Jul 17", value: 960000 },
+    { label: "Jul 19", value: 910000 },
+    { label: "Jul 22", value: 1020000 },
+    { label: "Jul 24", value: 990000 },
+    { label: "Jul 26", value: 1150000 },
+    { label: "Jul 29", value: 1245678 },
+  ],
+  axisTicks: [0, 500000, 1000000, 1500000],
+  axisLabels: ["Jul 1", "Jul 8", "Jul 15", "Jul 22", "Jul 29"],
+};

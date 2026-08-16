@@ -1,0 +1,227 @@
+.topbar {
+  height: var(--topbar-h);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar__menu {
+  display: block;
+  color: var(--ink-700);
+  padding: 7px;
+  border-radius: var(--r-sm);
+}
+
+.topbar__menu:hover {
+  background: var(--surface-muted);
+}
+
+/* Workspace picker ------------------------------------------- */
+.topbar__workspace {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--ink-700);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.topbar__workspace:focus-within {
+  border-color: var(--brand-400);
+  box-shadow: 0 0 0 3px var(--brand-50);
+}
+
+.topbar__workspace svg {
+  color: var(--ink-400);
+}
+
+.topbar__workspace select {
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  outline: none;
+}
+
+/* Search ------------------------------------------------------ */
+.topbar__search {
+  flex: 1;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  background: var(--canvas);
+  border: 1px solid transparent;
+  color: var(--ink-400);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.topbar__search:focus-within {
+  background: var(--surface);
+  border-color: var(--brand-400);
+}
+
+.topbar__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink-800);
+}
+
+.topbar__search input::placeholder {
+  color: var(--ink-400);
+}
+
+.topbar__search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.topbar__search kbd {
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-400);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+
+/* Quick actions ---------------------------------------------- */
+.topbar__quick {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.topbar__quick:hover {
+  background: var(--brand-100);
+}
+
+/* Icon buttons ------------------------------------------------ */
+.topbar__icon-btn {
+  position: relative;
+  color: var(--ink-500);
+  padding: 8px;
+  border-radius: var(--r-md);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.topbar__icon-btn:hover {
+  background: var(--surface-muted);
+  color: var(--ink-800);
+}
+
+.topbar__count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--r-full);
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  box-sizing: content-box;
+}
+
+.topbar__count--brand {
+  background: var(--brand-600);
+}
+
+.topbar__count--success {
+  background: var(--success);
+}
+
+/* User -------------------------------------------------------- */
+.topbar__user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 5px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line);
+  color: var(--ink-400);
+  transition: border-color 0.15s ease;
+}
+
+.topbar__user:hover {
+  border-color: var(--line-strong);
+}
+
+.topbar__user-text {
+  display: grid;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.topbar__user-text strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.topbar__user-text small {
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+/* Responsive -------------------------------------------------- */
+@media (max-width: 1279px) {
+  .topbar__search kbd,
+  .topbar__user-text {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .topbar__workspace,
+  .topbar__quick {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .topbar__search {
+    max-width: none;
+  }
+}

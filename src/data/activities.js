@@ -1,0 +1,42 @@
+export const recentActivities = [
+  {
+    id: "a-1",
+    title: "Bright Minds Playhouse was approved",
+    meta: "Neha Sharma",
+    time: "10:30 AM",
+    icon: "checkCircle",
+    tone: "success",
+  },
+  {
+    id: "a-2",
+    title: "New application received from Little Stars Daycare",
+    meta: "Bengaluru",
+    time: "09:45 AM",
+    icon: "building",
+    tone: "warning",
+  },
+  {
+    id: "a-3",
+    title: "Invoice #INV-1024 created",
+    meta: "Happy Tots Center",
+    time: "09:20 AM",
+    icon: "fileText",
+    tone: "info",
+  },
+  {
+    id: "a-4",
+    title: "Subscription renewed by Sunshine Daycare",
+    meta: "Chennai",
+    time: "Yesterday",
+    icon: "card",
+    tone: "brand",
+  },
+  {
+    id: "a-5",
+    title: "Payment received from Little Stars Daycare",
+    meta: "₹12,000",
+    time: "Yesterday",
+    icon: "receipt",
+    tone: "danger",
+  },
+];

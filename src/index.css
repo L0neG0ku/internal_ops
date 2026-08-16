@@ -1,0 +1,188 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+/* ============================================================
+   Design tokens — Kinderly Operations
+   ============================================================ */
+:root {
+  /* Brand */
+  --brand-50: #f5f0ff;
+  --brand-100: #ede4ff;
+  --brand-200: #ddceff;
+  --brand-400: #a78bfa;
+  --brand-500: #8b5cf6;
+  --brand-600: #7c3aed;
+  --brand-700: #6d28d9;
+
+  /* Ink */
+  --ink-900: #17182b;
+  --ink-800: #24263c;
+  --ink-700: #3a3d57;
+  --ink-500: #6b7089;
+  --ink-400: #8b90a6;
+  --ink-300: #b3b7c8;
+
+  /* Surfaces */
+  --canvas: #f6f5fa;
+  --surface: #ffffff;
+  --surface-muted: #fafaff;
+  --line: #edecf3;
+  --line-strong: #e2e0ec;
+
+  /* Status */
+  --success: #16a34a;
+  --success-soft: #e8f7ee;
+  --warning: #f59e0b;
+  --warning-soft: #fef3e2;
+  --danger: #ef4444;
+  --danger-soft: #fdeaea;
+  --info: #3b82f6;
+  --info-soft: #e8f1fe;
+  --pink: #ec4899;
+  --pink-soft: #fdeaf4;
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-full: 999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(23, 24, 43, 0.04), 0 8px 24px rgba(23, 24, 43, 0.04);
+  --shadow-pop: 0 12px 32px rgba(23, 24, 43, 0.12);
+
+  /* Layout */
+  --sidebar-w: 252px;
+  --sidebar-w-collapsed: 74px;
+  --drawer-w: 396px;
+  --topbar-h: 64px;
+  --gap: 16px;
+
+  /* Type */
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ============================================================
+   Reset
+   ============================================================ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink-900);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6, p, figure {
+  margin: 0;
+}
+
+ul, ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #dcdae6;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: var(--r-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #c7c4d6;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Small shared utilities used across dashboard cards
+   ============================================================ */
+.link-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--brand-600);
+  padding: 2px 4px;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+
+.link-action:hover {
+  background: var(--brand-50);
+}
+
+/* ============================================================
+   Page shell shared by the list pages
+   ============================================================ */
+.page {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+  transition: padding-right 0.22s ease;
+}
+
+@media (min-width: 1280px) {
+  .page--with-drawer {
+    padding-right: calc(var(--drawer-w) + 6px);
+  }
+}

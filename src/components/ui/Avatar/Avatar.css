@@ -1,0 +1,31 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-full);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.avatar--brand {
+  background: var(--brand-100);
+  color: var(--brand-700);
+}
+.avatar--pink {
+  background: var(--pink-soft);
+  color: #be185d;
+}
+.avatar--info {
+  background: var(--info-soft);
+  color: #1d4ed8;
+}
+.avatar--success {
+  background: var(--success-soft);
+  color: #15803d;
+}
+.avatar--warning {
+  background: var(--warning-soft);
+  color: #b45309;
+}

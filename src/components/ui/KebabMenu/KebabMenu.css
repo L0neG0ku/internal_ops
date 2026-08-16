@@ -1,0 +1,58 @@
+.kebab {
+  position: relative;
+  display: inline-flex;
+}
+
+.kebab__trigger {
+  color: var(--ink-400);
+  padding: 5px;
+  border-radius: var(--r-sm);
+  display: grid;
+  place-items: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.kebab__trigger:hover {
+  background: var(--surface-muted);
+  color: var(--ink-800);
+}
+
+.kebab__menu {
+  position: fixed;
+  z-index: 60;
+  min-width: 178px;
+  padding: 5px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  display: grid;
+  gap: 1px;
+}
+
+.kebab__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-700);
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.kebab__item:hover {
+  background: var(--surface-muted);
+  color: var(--ink-900);
+}
+
+.kebab__item.is-danger {
+  color: var(--danger);
+}
+
+.kebab__item.is-danger:hover {
+  background: var(--danger-soft);
+}

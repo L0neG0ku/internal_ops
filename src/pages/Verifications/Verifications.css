@@ -1,0 +1,8 @@
+.verifications__reviewer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--ink-700);
+  white-space: nowrap;
+}

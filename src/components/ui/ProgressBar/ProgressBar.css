@@ -1,0 +1,19 @@
+.progress {
+  height: 6px;
+  width: 100%;
+  border-radius: var(--r-full);
+  background: #f0eff6;
+  overflow: hidden;
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--brand-600);
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.progress--soft .progress__fill {
+  background: var(--brand-400);
+}
