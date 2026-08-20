@@ -52,9 +52,11 @@
 }
 
 .login__logo {
-  width: 58px;
-  height: 58px;
-  border-radius: 17px;
+  /* The full wordmark, ~3:1, so it is sized by width and left to find its
+     own height. The brand block holds nothing else, so this reads as the
+     lockup rather than as an icon next to a label. */
+  width: 172px;
+  height: auto;
 }
 
 .login__badge {

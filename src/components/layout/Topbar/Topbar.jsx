@@ -22,9 +22,9 @@ export default function Topbar({ onMenuClick }) {
 
   const account = user || currentUser;
 
-  const handleAccountAction = (item) => {
+  const handleAccountAction = async (item) => {
     if (item.id === "signout") {
-      signOut();
+      await signOut();
       navigate("/login", { replace: true });
     }
   };

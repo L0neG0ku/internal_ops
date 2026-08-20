@@ -4,8 +4,8 @@ import { daycareCenters } from "./daycareCenters.js";
 import { COMMISSION_RATE } from "./settings.js";
 
 /**
- * Stream 2 — what parents pay their daycare through the Kinderly app.
- * Kinderly keeps a commission on every payment; the rest is paid out.
+ * Stream 2 — what parents pay their daycare through the Kribble app.
+ * Kribble keeps a commission on every payment; the rest is paid out.
  */
 const PARENT_SUBSCRIPTIONS = 1800;
 const statuses = ["Active", "Active", "Active", "Active", "Active", "Paused", "Past Due", "Cancelled"];
@@ -68,7 +68,7 @@ export const parentSubscriptionCounts = {
   cancelled: countBy("Cancelled"),
 };
 
-/** Gross monthly value flowing through the platform, and Kinderly's share. */
+/** Gross monthly value flowing through the platform, and Kribble's share. */
 export const parentGMV = parentSubscriptions
   .filter((row) => row.status === "Active")
   .reduce((sum, row) => sum + row.monthlyValue, 0);

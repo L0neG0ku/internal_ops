@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import Card from "../../components/ui/Card/Card.jsx";
 import PageHeader from "../../components/ui/PageHeader/PageHeader.jsx";
 import StatTiles from "../../components/ui/StatTiles/StatTiles.jsx";
@@ -11,110 +12,215 @@ import EmptyState from "../../components/ui/EmptyState/EmptyState.jsx";
 import Button from "../../components/ui/Button/Button.jsx";
 import Avatar from "../../components/ui/Avatar/Avatar.jsx";
 import KebabMenu from "../../components/ui/KebabMenu/KebabMenu.jsx";
+import { ErrorState, InlineLoader, TableSkeleton } from "../../components/ui/LoadState/LoadState.jsx";
 import BulkActionBar from "../../components/verifications/BulkActionBar/BulkActionBar.jsx";
 import VerificationDrawer from "../../components/verifications/VerificationDrawer/VerificationDrawer.jsx";
-import useTableControls from "../../hooks/useTableControls.js";
-import { formatDate, formatTime, TODAY } from "../../utils/date.js";
-import { cityOptions } from "../../data/daycareCenters.js";
-import {
-  dateRangeOptions,
-  reviewerOptions,
-  verificationRequests,
-  verificationStats,
-  verificationStatusFilter,
-} from "../../data/verificationRequests.js";
+import useApiResource from "../../hooks/useApiResource.js";
+import useServerTable from "../../hooks/useServerTable.js";
+import useAuth from "../../hooks/useAuth.js";
+import * as ops from "../../api/ops.js";
+import { mapQueueItem, mapReviewer } from "../../lib/mappers.js";
 import "./Verifications.css";
+
+/** Screen label -> the enum the API filters on. */
+const STATUS_FILTER = [
+  "All Status",
+  "Pending",
+  "In Review",
+  "Changes Requested",
+  "Approved",
+  "Rejected",
+];
+
+const STATUS_VALUES = {
+  Pending: "PENDING",
+  "In Review": "IN_REVIEW",
+  "Changes Requested": "CHANGES_REQUESTED",
+  Approved: "APPROVED",
+  Rejected: "REJECTED",
+};
+
+const SORT_OPTIONS = ["Newest first", "Oldest first"];
+const SORT_VALUES = { "Newest first": "-submitted_at", "Oldest first": "submitted_at" };
 
 const rowActions = [
   { id: "view", label: "View details", icon: "eye" },
   { id: "assign", label: "Assign reviewer", icon: "userCheck" },
-  { id: "documents", label: "Download documents", icon: "download" },
   { id: "contact", label: "Contact owner", icon: "mail" },
 ];
 
-const rangeDays = { Today: 0, "Last 7 days": 7, "Last 30 days": 30, "This month": 31 };
-
 export default function Verifications() {
-  const [requests, setRequests] = useState(verificationRequests);
+  const { can } = useAuth();
+  const canDecide = can("decide");
   const [activeId, setActiveId] = useState(null);
 
+  // --- Reviewers (for the assign dropdown and the reviewer filter) ---------
+  const { data: reviewerRows } = useApiResource(
+    (signal) => ops.listReviewers({ signal }),
+    []
+  );
+  const reviewers = useMemo(
+    () => (reviewerRows || []).map(mapReviewer),
+    [reviewerRows]
+  );
+
+  const reviewerOptions = useMemo(
+    () => ["All Reviewers", "Assigned to me", "Unassigned", ...reviewers.map((r) => r.name)],
+    [reviewers]
+  );
+
+  // --- Filters --------------------------------------------------------------
   const filterDefs = useMemo(
     () => [
-      { key: "status", label: "Status", options: verificationStatusFilter, accessor: (row) => row.status },
-      { key: "city", label: "City", options: cityOptions, accessor: (row) => row.city },
+      {
+        key: "status",
+        label: "Status",
+        param: "status",
+        options: STATUS_FILTER,
+        toParam: (value) => STATUS_VALUES[value],
+      },
       {
         key: "reviewer",
         label: "Reviewer",
+        param: "assigned_to",
         options: reviewerOptions,
-        accessor: (row) => row.reviewer?.name || "Unassigned",
-      },
-      { key: "plan", label: "Plan", options: ["All Plans", "Premium", "Basic"], accessor: (row) => row.plan },
-      {
-        key: "range",
-        label: "Date Range",
-        icon: "calendar",
-        options: dateRangeOptions,
-        predicate: (row, value) => {
-          const days = Math.floor((TODAY - row.submittedOn.sortKey) / 86400000);
-          return days <= rangeDays[value];
+        toParam: (value) => {
+          if (value === "Assigned to me") return "me";
+          if (value === "Unassigned") return "unassigned";
+          return reviewers.find((item) => item.name === value)?.id ?? null;
         },
       },
+      {
+        key: "sort",
+        label: "Sort",
+        icon: "calendar",
+        param: "sort",
+        options: SORT_OPTIONS,
+        toParam: (value) => SORT_VALUES[value],
+      },
     ],
+    [reviewerOptions, reviewers]
+  );
+
+  const table = useServerTable({ filterDefs, initialPageSize: 10 });
+
+  // --- Data -----------------------------------------------------------------
+  const {
+    data: queueRows,
+    meta,
+    loading,
+    error,
+    reload: reloadQueue,
+  } = useApiResource(
+    (signal) => ops.listVerifications(table.params, { signal }),
+    [table.paramsKey]
+  );
+
+  const { data: stats, reload: reloadStats } = useApiResource(
+    (signal) => ops.verificationStats({ signal }),
     []
   );
 
-  const table = useTableControls({
-    rows: requests,
-    filterDefs,
-    searchFields: [
-      (row) => row.name,
-      (row) => row.owner.name,
-      (row) => row.owner.email,
-      (row) => row.centerId,
-      (row) => row.city,
-    ],
-  });
+  const rows = useMemo(() => (queueRows || []).map(mapQueueItem), [queueRows]);
+  const total = meta?.total ?? rows.length;
 
-  const active = requests.find((row) => row.id === activeId) || null;
+  /** Any decision changes both the queue and the KPI tiles. */
+  const refreshAll = useCallback(() => {
+    reloadQueue();
+    reloadStats();
+  }, [reloadQueue, reloadStats]);
 
-  /** Decisions only change local state — the API call goes here later. */
-  const applyDecision = (ids, status) => {
-    const stamp = new Date();
-    setRequests((current) =>
-      current.map((row) =>
-        ids.includes(row.id)
-          ? {
-              ...row,
-              status,
-              timeline: [
-                ...row.timeline,
-                {
-                  id: `decision-${stamp.getTime()}`,
-                  label: `Marked as ${status}`,
-                  date: formatDate(stamp),
-                  time: formatTime(stamp),
-                  tone: status === "Approved" ? "success" : status === "Rejected" ? "danger" : "brand",
-                },
-              ],
-            }
-          : row
-      )
-    );
-  };
+  const tiles = useMemo(() => {
+    if (!stats) return [];
+    return [
+      {
+        id: "pending",
+        label: "Pending Reviews",
+        value: String(stats.pending),
+        note: `${stats.unassigned} unassigned`,
+        tone: "warning",
+        icon: "clock",
+      },
+      {
+        id: "in-review",
+        label: "In Review",
+        value: String(stats.in_review),
+        note: "being worked on",
+        tone: "info",
+        icon: "eye",
+      },
+      {
+        id: "changes",
+        label: "Changes Requested",
+        value: String(stats.changes_requested),
+        note: "waiting on owners",
+        tone: "brand",
+        icon: "message",
+      },
+      {
+        id: "approved",
+        label: "Approved",
+        value: String(stats.approved),
+        note: `${stats.published} published`,
+        tone: "success",
+        icon: "shieldCheck",
+      },
+      {
+        id: "wait",
+        label: "Avg. Wait",
+        value: `${stats.average_waiting_days} d`,
+        note: `oldest ${stats.oldest_waiting_days} d`,
+        direction: stats.oldest_waiting_days > 7 ? "up" : "flat",
+        tone: stats.oldest_waiting_days > 7 ? "danger" : "info",
+        icon: "clock",
+      },
+    ];
+  }, [stats]);
 
-  const handleDecision = (id, status) => {
-    applyDecision([id], status);
-    setActiveId(null);
-  };
+  // --- Actions --------------------------------------------------------------
+  const assignReviewer = useCallback(
+    async (requestId, reviewerId) => {
+      try {
+        await ops.assignReviewer(requestId, reviewerId);
+        toast.success("Reviewer assigned.");
+        refreshAll();
+      } catch (caught) {
+        toast.error(caught.message);
+      }
+    },
+    [refreshAll]
+  );
 
-  const handleBulk = (status) => {
-    applyDecision(table.selectedIds, status);
-    table.clearSelection();
-  };
+  /** Bulk assign — the API takes one request at a time, so fan out here. */
+  const bulkAssign = useCallback(
+    async (reviewerId) => {
+      const ids = table.selectedIds;
+      const results = await Promise.allSettled(
+        ids.map((id) => ops.assignReviewer(id, reviewerId))
+      );
+      const failed = results.filter((result) => result.status === "rejected").length;
 
-  const assignReviewer = (id, reviewer) =>
-    setRequests((current) => current.map((row) => (row.id === id ? { ...row, reviewer } : row)));
+      if (failed) toast.error(`${ids.length - failed} assigned, ${failed} failed.`);
+      else toast.success(`${ids.length} request${ids.length === 1 ? "" : "s"} assigned.`);
 
+      table.clearSelection();
+      refreshAll();
+    },
+    [table, refreshAll]
+  );
+
+  const closeDrawer = useCallback(() => setActiveId(null), []);
+
+  const handleDecided = useCallback(
+    (message) => {
+      if (message) toast.success(message);
+      setActiveId(null);
+      refreshAll();
+    },
+    [refreshAll]
+  );
+
+  // --- Columns --------------------------------------------------------------
   const columns = [
     {
       key: "center",
@@ -153,7 +259,31 @@ export default function Verifications() {
         </span>
       ),
     },
-    { key: "plan", header: "Plan", render: (row) => <StatusPill status={row.plan} /> },
+    {
+      key: "waiting",
+      header: "Waiting",
+      render: (row) => (
+        <span className={`verifications__wait ${row.waitingDays > 7 ? "is-late" : ""}`.trim()}>
+          {row.waitingLabel}
+        </span>
+      ),
+    },
+    {
+      key: "documents",
+      header: "Documents",
+      render: (row) => (
+        <span className="cell-stack">
+          <strong>
+            {row.documentsVerified}/{row.documentsTotal} verified
+          </strong>
+          {row.documentsRejected ? (
+            <small className="verifications__doc-flag">{row.documentsRejected} rejected</small>
+          ) : (
+            <small>{row.documentsPending} pending</small>
+          )}
+        </span>
+      ),
+    },
     {
       key: "reviewer",
       header: "Reviewer",
@@ -192,83 +322,105 @@ export default function Verifications() {
     },
   ];
 
+  // --- Render ---------------------------------------------------------------
+  const firstLoad = loading && !queueRows;
+
   return (
-    <div className={`page ${active ? "page--with-drawer" : ""}`.trim()}>
+    <div className={`page ${activeId ? "page--with-drawer" : ""}`.trim()}>
       <PageHeader
         title="Verification Center"
         subtitle="Review and manage verification requests from daycare centers."
         actions={
-          <>
-            <Button icon="upload">Export</Button>
-            <Button variant="primary" icon="plus" trailingIcon="chevronDown">
-              New Review
-            </Button>
-          </>
+          <Button icon="rotateCcw" onClick={refreshAll} disabled={loading}>
+            Refresh
+          </Button>
         }
       />
 
-      <StatTiles tiles={verificationStats} />
+      {tiles.length ? <StatTiles tiles={tiles} /> : null}
 
       <FilterBar
         query={table.query}
         onQueryChange={table.setQuery}
-        searchPlaceholder="Search daycare, owner, email..."
+        searchPlaceholder="Search daycare name or request ID..."
         filters={table.filters}
         onFilterChange={table.setFilter}
         onReset={table.reset}
       />
 
       <Card>
-        <BulkActionBar
-          count={table.selectedIds.length}
-          allChecked={table.rows.length > 0 && table.rows.every((row) => table.selectedIds.includes(row.id))}
-          someChecked={table.selectedIds.length > 0}
-          onToggleAll={table.toggleAll}
-          onAssign={() => table.clearSelection()}
-          onApprove={() => handleBulk("Approved")}
-          onReject={() => handleBulk("Rejected")}
-          onMore={() => table.clearSelection()}
-        />
+        <InlineLoader active={loading && Boolean(queueRows)} />
 
-        <DataTable
-          columns={columns}
-          rows={table.rows}
-          selectable
-          selectedIds={table.selectedIds}
-          onToggleRow={table.toggleRow}
-          onToggleAll={table.toggleAll}
-          onRowClick={(row) => setActiveId(row.id)}
-          activeRowId={activeId}
-          minWidth={1080}
-          emptyState={
-            <EmptyState
-              title="No verification requests found"
-              description="Try a different search term or clear the filters to see the full queue."
-              action={
-                <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
-                  Reset filters
-                </Button>
+        {canDecide ? (
+          <BulkActionBar
+            count={table.selectedIds.length}
+            allChecked={rows.length > 0 && rows.every((row) => table.selectedIds.includes(row.id))}
+            someChecked={table.selectedIds.length > 0}
+            onToggleAll={(checked) => table.toggleAllIn(rows, checked)}
+            reviewers={reviewers}
+            onAssign={bulkAssign}
+            onClear={table.clearSelection}
+          />
+        ) : null}
+
+        {error ? (
+          <ErrorState error={error} onRetry={reloadQueue} />
+        ) : firstLoad ? (
+          <TableSkeleton rows={6} columns={7} />
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              rows={rows}
+              selectable={canDecide}
+              selectedIds={table.selectedIds}
+              onToggleRow={table.toggleRow}
+              onToggleAll={(checked) => table.toggleAllIn(rows, checked)}
+              onRowClick={(row) => setActiveId(row.id)}
+              activeRowId={activeId}
+              minWidth={1140}
+              emptyState={
+                <EmptyState
+                  title="No verification requests found"
+                  description={
+                    table.isDirty
+                      ? "Try a different search term or clear the filters to see the full queue."
+                      : "Nothing is waiting for review right now."
+                  }
+                  action={
+                    table.isDirty ? (
+                      <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
+                        Reset filters
+                      </Button>
+                    ) : null
+                  }
+                />
               }
             />
-          }
-        />
 
-        <Pagination
-          page={table.page}
-          pageSize={table.pageSize}
-          total={table.total}
-          onPageChange={table.setPage}
-          onPageSizeChange={table.setPageSize}
-        />
+            <Pagination
+              page={table.page}
+              pageSize={table.pageSize}
+              total={total}
+              onPageChange={table.setPage}
+              onPageSizeChange={table.setPageSize}
+            />
+          </>
+        )}
       </Card>
 
-      <VerificationDrawer
-        key={active?.id}
-        request={active}
-        onClose={() => setActiveId(null)}
-        onDecision={handleDecision}
-        onAssign={assignReviewer}
-      />
+      {activeId ? (
+        <VerificationDrawer
+          key={activeId}
+          requestId={activeId}
+          reviewers={reviewers}
+          canDecide={canDecide}
+          onClose={closeDrawer}
+          onAssign={assignReviewer}
+          onDecided={handleDecided}
+          onChanged={refreshAll}
+        />
+      ) : null}
     </div>
   );
 }

@@ -1,87 +1,142 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AuthContext } from "./AuthContext.js";
-import { adminUsers } from "../data/adminUsers.js";
+import * as authApi from "../api/auth.js";
+import { ApiError, SIGNED_OUT_EVENT } from "../lib/apiClient.js";
+import { clearTokens, getRefreshToken, hasSession, setTokens } from "../lib/tokens.js";
+import { initialsOf, roleLabel } from "../lib/mappers.js";
 
-const STORAGE_KEY = "kinderly.auth.user";
+/** Roles allowed into this console at all. Everyone else is bounced. */
+const OPS_ROLES = [
+  "OPS_SUPER_ADMIN",
+  "OPS_REVIEWER",
+  "OPS_SUPPORT",
+  "OPS_FINANCE",
+  "OPS_READONLY",
+];
 
-/**
- * Front-end only session. There is no backend yet, so `signIn` accepts any
- * well-formed credentials and simply remembers who is using the console.
- *
- * To wire this to a real API later, replace the body of `signIn` with the
- * request and keep everything else — the rest of the app only reads `user`.
- */
-function readStoredUser() {
-  try {
-    const raw =
-      window.localStorage.getItem(STORAGE_KEY) || window.sessionStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
+/** Roles allowed to change a verification outcome — mirrors OpsDecider. */
+const DECIDER_ROLES = ["OPS_SUPER_ADMIN", "OPS_REVIEWER"];
 
-function titleCase(value) {
-  return value
-    .split(" ")
-    .filter(Boolean)
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
-/** Known staff get their real role; anyone else is treated as a Super Admin. */
-function resolveUser(email) {
-  const match = adminUsers.find((user) => user.email.toLowerCase() === email.toLowerCase());
-  if (match) {
-    return { name: match.name, email: match.email, role: match.role, initials: match.initials };
-  }
-
-  const name = titleCase(email.split("@")[0].replace(/[._-]+/g, " ")) || "Admin";
+/** The API's UserOut, reshaped for the sidebar, topbar and permission checks. */
+function toAccount(user) {
   return {
-    name,
-    email,
-    role: "Super Admin",
-    initials: name
-      .split(" ")
-      .map((part) => part[0])
-      .join("")
-      .slice(0, 2)
-      .toUpperCase(),
+    id: user.id,
+    publicId: user.public_id,
+    name: user.full_name,
+    email: user.email,
+    phone: user.phone,
+    roleValue: user.role,
+    role: roleLabel(user.role),
+    initials: initialsOf(user.full_name),
+    avatarUrl: user.avatar_url,
+    canDecide: DECIDER_ROLES.includes(user.role),
+    isSuperAdmin: user.role === "OPS_SUPER_ADMIN",
   };
 }
 
 export default function AuthProvider({ children }) {
-  const [user, setUser] = useState(readStoredUser);
+  const [user, setUser] = useState(null);
+  // Starts true only when tokens exist: with no session there is nothing to
+  // verify, so /login must render immediately rather than flashing a spinner.
+  const [booting, setBooting] = useState(() => hasSession());
 
-  const signIn = useCallback(async ({ email, remember }) => {
-    // Stand-in for the network round trip, so the button's loading state is real.
-    await new Promise((resolve) => setTimeout(resolve, 650));
-
-    const nextUser = resolveUser(email.trim());
-
-    try {
-      const store = remember ? window.localStorage : window.sessionStorage;
-      store.setItem(STORAGE_KEY, JSON.stringify(nextUser));
-      (remember ? window.sessionStorage : window.localStorage).removeItem(STORAGE_KEY);
-    } catch {
-      // Private browsing can block storage — the session still works in memory.
-    }
-
-    setUser(nextUser);
-    return nextUser;
-  }, []);
-
-  const signOut = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEY);
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // ignore
-    }
+  /** Drop the local session. `revoke` also kills the refresh token server-side. */
+  const signOut = useCallback(async ({ revoke = true } = {}) => {
+    const refreshToken = getRefreshToken();
+    clearTokens();
     setUser(null);
+
+    if (revoke && refreshToken) {
+      // Best effort. A failed logout must never trap someone in the app.
+      try {
+        await authApi.logout(refreshToken);
+      } catch {
+        /* already expired or offline — nothing to do */
+      }
+    }
   }, []);
 
-  const value = useMemo(() => ({ user, signIn, signOut }), [user, signIn, signOut]);
+  // On a hard refresh the tokens are in storage but `user` is not, so ask the
+  // API who we are before deciding whether to show the app or the login page.
+  useEffect(() => {
+    if (!hasSession()) return undefined;
+
+    let cancelled = false;
+
+    authApi
+      .me()
+      .then((data) => {
+        if (cancelled) return;
+        if (!OPS_ROLES.includes(data.role)) {
+          clearTokens();
+          setUser(null);
+          return;
+        }
+        setUser(toAccount(data));
+      })
+      .catch(() => {
+        if (!cancelled) {
+          clearTokens();
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setBooting(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // apiClient fires this when a refresh fails mid-session. Without it the app
+  // would keep rendering a dashboard whose every request 401s.
+  useEffect(() => {
+    const handle = () => setUser(null);
+    window.addEventListener(SIGNED_OUT_EVENT, handle);
+    return () => window.removeEventListener(SIGNED_OUT_EVENT, handle);
+  }, []);
+
+  const signIn = useCallback(async ({ email, password, remember }) => {
+    const data = await authApi.login(email.trim(), password);
+
+    if (!OPS_ROLES.includes(data.user.role)) {
+      // Authentication succeeded, authorisation did not. Do not keep the
+      // tokens — a daycare owner has no business holding an ops session.
+      throw new ApiError({
+        status: 403,
+        code: "NOT_OPS_STAFF",
+        message: "This console is for Kribble operations staff only.",
+      });
+    }
+
+    setTokens({
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      remember,
+    });
+
+    const account = toAccount(data.user);
+    setUser(account);
+    return account;
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      user,
+      booting,
+      signIn,
+      signOut,
+      /** `can("decide")` reads better in a component than a role array does. */
+      can: (action) => {
+        if (!user) return false;
+        if (action === "decide") return user.canDecide;
+        if (action === "manageStaff") return user.isSuperAdmin;
+        return true;
+      },
+    }),
+    [user, booting, signIn, signOut]
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

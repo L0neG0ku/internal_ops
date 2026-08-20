@@ -11,7 +11,16 @@ const toneColor = {
   danger: "var(--danger)",
 };
 
-export default function StatCard({ label, value, delta, direction, tone, icon, series }) {
+export default function StatCard({
+  label,
+  value,
+  delta,
+  direction = "flat",
+  tone,
+  icon,
+  series,
+  loading,
+}) {
   return (
     <Card className={`stat-card stat-card--${tone}`}>
       <div className="stat-card__head">
@@ -20,7 +29,9 @@ export default function StatCard({ label, value, delta, direction, tone, icon, s
         </span>
         <div className="stat-card__body">
           <p className="stat-card__label">{label}</p>
-          <strong className="stat-card__value">{value}</strong>
+          <strong className="stat-card__value">
+            {loading ? <span className="stat-card__placeholder" /> : value}
+          </strong>
           <p className={`stat-card__delta stat-card__delta--${direction}`}>
             {direction !== "flat" ? (
               <Icon name={direction === "up" ? "trendUp" : "trendDown"} size={13} strokeWidth={2} />

@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import Card from "../../components/ui/Card/Card.jsx";
 import PageHeader from "../../components/ui/PageHeader/PageHeader.jsx";
 import StatTiles from "../../components/ui/StatTiles/StatTiles.jsx";
@@ -9,106 +10,172 @@ import StatusPill from "../../components/ui/StatusPill/StatusPill.jsx";
 import EntityCell from "../../components/ui/EntityCell/EntityCell.jsx";
 import EmptyState from "../../components/ui/EmptyState/EmptyState.jsx";
 import Button from "../../components/ui/Button/Button.jsx";
+import Badge from "../../components/ui/Badge/Badge.jsx";
 import KebabMenu from "../../components/ui/KebabMenu/KebabMenu.jsx";
+import { ErrorState, InlineLoader, TableSkeleton } from "../../components/ui/LoadState/LoadState.jsx";
 import CenterDrawer from "../../components/centers/CenterDrawer/CenterDrawer.jsx";
-import useTableControls from "../../hooks/useTableControls.js";
-import { formatCurrency } from "../../utils/format.js";
-import {
-  centerStats,
-  centerStatusOptions,
-  cityOptions,
-  daycareCenters,
-  planOptions,
-  verificationStatusOptions,
-} from "../../data/daycareCenters.js";
+import useApiResource from "../../hooks/useApiResource.js";
+import useServerTable from "../../hooks/useServerTable.js";
+import useAuth from "../../hooks/useAuth.js";
+import * as ops from "../../api/ops.js";
+import { mapDaycareRow } from "../../lib/mappers.js";
 import "./DaycareCenters.css";
+
+const STATUS_OPTIONS = [
+  "All Status",
+  "Draft",
+  "Submitted",
+  "In Review",
+  "Changes Requested",
+  "Approved",
+  "Rejected",
+  "Published",
+  "Suspended",
+];
+
+const STATUS_VALUES = {
+  Draft: "DRAFT",
+  Submitted: "SUBMITTED",
+  "In Review": "IN_REVIEW",
+  "Changes Requested": "CHANGES_REQUESTED",
+  Approved: "APPROVED",
+  Rejected: "REJECTED",
+  Published: "PUBLISHED",
+  Suspended: "SUSPENDED",
+};
+
+const VERIFICATION_OPTIONS = [
+  "All Verification",
+  "Pending",
+  "In Review",
+  "Changes Requested",
+  "Approved",
+  "Rejected",
+];
+
+const VERIFICATION_VALUES = {
+  Pending: "PENDING",
+  "In Review": "IN_REVIEW",
+  "Changes Requested": "CHANGES_REQUESTED",
+  Approved: "APPROVED",
+  Rejected: "REJECTED",
+};
+
+const LISTING_OPTIONS = ["All Listings", "Published", "Not listed"];
+const SORT_OPTIONS = ["Newest first", "Oldest first", "Name A–Z"];
+const SORT_VALUES = {
+  "Newest first": "-created_at",
+  "Oldest first": "created_at",
+  "Name A–Z": "display_name",
+};
 
 const rowActions = [
   { id: "view", label: "View profile", icon: "eye" },
-  { id: "edit", label: "Edit details", icon: "edit" },
+  { id: "verification", label: "Open verification", icon: "shieldCheck" },
   { id: "message", label: "Message owner", icon: "mail" },
-  { id: "suspend", label: "Suspend center", icon: "ban", tone: "danger" },
 ];
 
-const enrolmentBands = ["All Enrolment", "No children", "1 – 50", "51 – 100", "100+"];
-
 export default function DaycareCenters() {
-  const [centers, setCenters] = useState(daycareCenters);
+  const { can } = useAuth();
+  const canDecide = can("decide");
   const [activeId, setActiveId] = useState(null);
 
   const filterDefs = useMemo(
     () => [
-      { key: "city", label: "City", options: cityOptions, accessor: (row) => row.city },
-      { key: "status", label: "Status", options: centerStatusOptions, accessor: (row) => row.status },
       {
-        key: "plan",
-        label: "Subscription Plan",
-        options: planOptions,
-        accessor: (row) => row.plan.name,
+        key: "status",
+        label: "Status",
+        param: "status",
+        options: STATUS_OPTIONS,
+        toParam: (value) => STATUS_VALUES[value],
       },
       {
         key: "verification",
-        label: "Verification Status",
-        options: verificationStatusOptions,
-        accessor: (row) => row.verification.status,
+        label: "Verification",
+        param: "verification_status",
+        options: VERIFICATION_OPTIONS,
+        toParam: (value) => VERIFICATION_VALUES[value],
       },
       {
-        key: "enrolment",
-        label: "More Filters",
+        key: "listing",
+        label: "Listing",
+        param: "published",
+        options: LISTING_OPTIONS,
+        toParam: (value) => (value === "Published" ? "true" : "false"),
+      },
+      {
+        key: "sort",
+        label: "Sort",
         icon: "sliders",
-        options: enrolmentBands,
-        predicate: (row, value) => {
-          if (value === "No children") return row.children === 0;
-          if (value === "1 – 50") return row.children > 0 && row.children <= 50;
-          if (value === "51 – 100") return row.children > 50 && row.children <= 100;
-          return row.children > 100;
-        },
+        param: "sort",
+        options: SORT_OPTIONS,
+        toParam: (value) => SORT_VALUES[value],
       },
     ],
     []
   );
 
-  const table = useTableControls({
-    rows: centers,
-    filterDefs,
-    searchFields: [
-      (row) => row.name,
-      (row) => row.owner.name,
-      (row) => row.owner.email,
-      (row) => row.owner.phone,
-      (row) => row.id,
-      (row) => row.city,
-    ],
-  });
+  const table = useServerTable({ filterDefs, initialPageSize: 10 });
 
-  const active = centers.find((row) => row.id === activeId) || null;
+  const { data, meta, loading, error, reload } = useApiResource(
+    (signal) => ops.listDaycares(table.params, { signal }),
+    [table.paramsKey]
+  );
 
-  const toggleStatus = (id) => {
-    setCenters((current) =>
-      current.map((row) =>
-        row.id === id
-          ? {
-              ...row,
-              status: row.status === "Active" ? "Inactive" : "Active",
-              activity: row.status === "Active" ? "Suspended just now" : "Last active today",
-            }
-          : row
-      )
-    );
-    setActiveId(null);
-  };
+  const { data: stats, reload: reloadStats } = useApiResource(
+    (signal) => ops.daycareStats({ signal }),
+    []
+  );
+
+  const centers = useMemo(() => (data || []).map(mapDaycareRow), [data]);
+  const total = meta?.total ?? centers.length;
+
+  const refreshAll = useCallback(() => {
+    reload();
+    reloadStats();
+  }, [reload, reloadStats]);
+
+  const tiles = useMemo(() => {
+    if (!stats) return [];
+    return [
+      { id: "total", label: "Total Centres", value: String(stats.total), note: "registered", tone: "brand", icon: "building" },
+      { id: "published", label: "Published", value: String(stats.published), note: "live for parents", tone: "success", icon: "shieldCheck" },
+      { id: "approved", label: "Approved", value: String(stats.approved), note: "not yet listed", tone: "info", icon: "checkCircle" },
+      { id: "pending", label: "Awaiting Decision", value: String(stats.awaiting_decision), note: "in the queue", tone: "warning", icon: "clock" },
+      { id: "draft", label: "Drafts", value: String(stats.draft), note: `${stats.suspended} suspended`, tone: "neutral", icon: "fileText" },
+    ];
+  }, [stats]);
+
+  // --- Listing actions ------------------------------------------------------
+  const setListing = useCallback(
+    async (center, shouldPublish, reason) => {
+      try {
+        if (shouldPublish) {
+          await ops.publishDaycare(center.id);
+          toast.success(`${center.name} is now live.`);
+        } else {
+          await ops.unpublishDaycare(center.id, reason);
+          toast.success(`${center.name} has been pulled from the listings.`);
+        }
+        refreshAll();
+      } catch (caught) {
+        toast.error(caught.message);
+      }
+    },
+    [refreshAll]
+  );
 
   const columns = [
     {
       key: "center",
       header: "Daycare Center",
-      width: 220,
+      width: 230,
       render: (row) => (
         <EntityCell
           icon={row.logo.icon}
           tone={row.logo.tone}
           title={row.name}
-          subtitle={`ID: ${row.id}`}
+          subtitle={`ID: ${row.publicId}`}
         />
       ),
     },
@@ -130,27 +197,29 @@ export default function DaycareCenters() {
       render: (row) => (
         <span className="cell-stack">
           <strong>{row.city}</strong>
-          <small>{row.state}</small>
+          <small>{row.area || row.state}</small>
         </span>
       ),
     },
     {
-      key: "plan",
-      header: "Subscription Plan",
+      key: "type",
+      header: "Type",
       render: (row) => (
-        <span className="centers__plan">
-          <StatusPill status={row.plan.name} />
-          <small>{formatCurrency(row.plan.price)} / month</small>
+        <span className="cell-stack">
+          <strong>{row.centreType || "—"}</strong>
+          <small>{row.capacity ? `${row.capacity} places` : "capacity not set"}</small>
         </span>
       ),
     },
     {
       key: "verification",
-      header: "Verification Status",
+      header: "Verification",
       render: (row) => (
         <span className="centers__plan">
-          <StatusPill status={row.verification.status} />
-          <small>{row.verification.note}</small>
+          <StatusPill status={row.verificationStatus} />
+          <small>
+            {row.documentsVerified}/{row.documentsTotal} docs verified
+          </small>
         </span>
       ),
     },
@@ -160,15 +229,16 @@ export default function DaycareCenters() {
       render: (row) => (
         <span className="centers__plan">
           <StatusPill status={row.status} />
-          <small>{row.activity}</small>
+          <small>{row.verifiedBadge ? "Verified badge" : "No badge"}</small>
         </span>
       ),
     },
     {
-      key: "children",
-      header: "Children Enrolled",
-      align: "right",
-      render: (row) => <strong className="centers__count">{row.children}</strong>,
+      key: "listing",
+      header: "Listing",
+      render: (row) => (
+        <Badge tone={row.isPublished ? "success" : "neutral"}>{row.listing}</Badge>
+      ),
     },
     {
       key: "joined",
@@ -192,72 +262,92 @@ export default function DaycareCenters() {
           >
             View
           </Button>
-          <KebabMenu
-            items={rowActions}
-            onSelect={(item) => (item.id === "suspend" ? toggleStatus(row.id) : setActiveId(row.id))}
-          />
+          <KebabMenu items={rowActions} onSelect={() => setActiveId(row.id)} />
         </span>
       ),
     },
   ];
 
+  const firstLoad = loading && !data;
+
   return (
-    <div className={`page ${active ? "page--with-drawer" : ""}`.trim()}>
+    <div className={`page ${activeId ? "page--with-drawer" : ""}`.trim()}>
       <PageHeader
         title="Daycare Centers"
-        subtitle="View and manage all registered daycare centers on the platform."
+        subtitle="Every centre registered on the platform, whatever stage it has reached."
         actions={
-          <>
-            <Button icon="upload">Export</Button>
-            <Button variant="primary" icon="plus">
-              Add Center
-            </Button>
-          </>
+          <Button icon="rotateCcw" onClick={refreshAll} disabled={loading}>
+            Refresh
+          </Button>
         }
       />
 
-      <StatTiles tiles={centerStats} />
+      {tiles.length ? <StatTiles tiles={tiles} /> : null}
 
       <FilterBar
         query={table.query}
         onQueryChange={table.setQuery}
-        searchPlaceholder="Search centers by name, owner, email, phone..."
+        searchPlaceholder="Search centers by name, owner, email, phone or ID..."
         filters={table.filters}
         onFilterChange={table.setFilter}
         onReset={table.reset}
       />
 
       <Card>
-        <DataTable
-          columns={columns}
-          rows={table.rows}
-          onRowClick={(row) => setActiveId(row.id)}
-          activeRowId={activeId}
-          minWidth={1180}
-          emptyState={
-            <EmptyState
-              icon="building"
-              title="No daycare centers match those filters"
-              description="Try a broader search, or reset the filters to see all registered centers."
-              action={
-                <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
-                  Reset filters
-                </Button>
+        <InlineLoader active={loading && Boolean(data)} />
+
+        {error ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : firstLoad ? (
+          <TableSkeleton rows={6} columns={7} />
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              rows={centers}
+              onRowClick={(row) => setActiveId(row.id)}
+              activeRowId={activeId}
+              minWidth={1220}
+              emptyState={
+                <EmptyState
+                  icon="building"
+                  title="No daycare centers match those filters"
+                  description={
+                    table.isDirty
+                      ? "Try a broader search, or reset the filters to see all registered centers."
+                      : "No centre has signed up yet."
+                  }
+                  action={
+                    table.isDirty ? (
+                      <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
+                        Reset filters
+                      </Button>
+                    ) : null
+                  }
+                />
               }
             />
-          }
-        />
 
-        <Pagination
-          page={table.page}
-          pageSize={table.pageSize}
-          total={table.total}
-          onPageChange={table.setPage}
-          onPageSizeChange={table.setPageSize}
-        />
+            <Pagination
+              page={table.page}
+              pageSize={table.pageSize}
+              total={total}
+              onPageChange={table.setPage}
+              onPageSizeChange={table.setPageSize}
+            />
+          </>
+        )}
       </Card>
 
-      <CenterDrawer center={active} onClose={() => setActiveId(null)} onToggleStatus={toggleStatus} />
+      {activeId ? (
+        <CenterDrawer
+          key={activeId}
+          daycareId={activeId}
+          canDecide={canDecide}
+          onClose={() => setActiveId(null)}
+          onSetListing={setListing}
+        />
+      ) : null}
     </div>
   );
 }

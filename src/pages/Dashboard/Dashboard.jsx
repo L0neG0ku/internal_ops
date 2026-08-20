@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useAuth from "../../hooks/useAuth.js";
 import StatCardsRow from "../../components/dashboard/StatCardsRow/StatCardsRow.jsx";
 import VerificationQueue from "../../components/dashboard/VerificationQueue/VerificationQueue.jsx";
 import RevenueOverview from "../../components/dashboard/RevenueOverview/RevenueOverview.jsx";
@@ -16,17 +17,28 @@ import "./Dashboard.css";
 
 const dateOptions = ["Jul 24, 2026", "Jul 23, 2026", "Jul 22, 2026", "This Week"];
 
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 export default function Dashboard() {
   const [date, setDate] = useState(dateOptions[0]);
+  const { user } = useAuth();
+
+  // First name only — "Good morning, Sneha" reads better than the full name.
+  const firstName = user?.name?.split(" ")[0] || "there";
 
   return (
     <div className="dashboard">
       <header className="dashboard__head">
         <div>
           <h1 className="dashboard__greeting">
-            Good morning, Admin! <span aria-hidden="true">👋</span>
+            {greeting()}, {firstName}! <span aria-hidden="true">👋</span>
           </h1>
-          <p className="dashboard__subtitle">Here&apos;s what&apos;s happening with Kinderly today.</p>
+          <p className="dashboard__subtitle">Here&apos;s what&apos;s happening with Kribble today.</p>
         </div>
 
         <SelectPill

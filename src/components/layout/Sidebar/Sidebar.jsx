@@ -2,7 +2,8 @@ import { NavLink, useNavigate } from "react-router-dom";
 import Icon from "../../../icons/Icon.jsx";
 import Avatar from "../../ui/Avatar/Avatar.jsx";
 import KebabMenu from "../../ui/KebabMenu/KebabMenu.jsx";
-import logo from "../../../assets/logo.png";
+// The mark, not the wordmark — "Kribble" is already spelled out beside it.
+import mark from "../../../assets/kribble-mark.png";
 import { navItems, sidebarAccount } from "../../../data/navigation.js";
 import useAuth from "../../../hooks/useAuth.js";
 import "./Sidebar.css";
@@ -19,9 +20,9 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapse }) 
 
   const account = user || sidebarAccount;
 
-  const handleAccountAction = (item) => {
+  const handleAccountAction = async (item) => {
     if (item.id === "signout") {
-      signOut();
+      await signOut();
       navigate("/login", { replace: true });
     }
   };
@@ -39,9 +40,9 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapse }) 
       </button>
 
       <div className="sidebar__brand">
-        <img src={logo} alt="Kinderly" className="sidebar__logo" />
+        <img src={mark} alt="" className="sidebar__logo" />
         <span className="sidebar__brand-text">
-          <strong>Kinderly</strong>
+          <strong>Kribble</strong>
           <small>Operations</small>
         </span>
         <button type="button" className="sidebar__close" onClick={onClose} aria-label="Close menu">

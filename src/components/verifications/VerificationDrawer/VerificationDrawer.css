@@ -57,3 +57,105 @@
   color: var(--ink-400);
   pointer-events: none;
 }
+
+/* Loading, blockers and footer states -------------------------- */
+.vd__loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 4px;
+  font-size: 12.5px;
+  color: var(--ink-500);
+}
+
+.vd__spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--r-full);
+  border: 2px solid var(--brand-100);
+  border-top-color: var(--brand-600);
+  animation: vd-spin 0.7s linear infinite;
+}
+
+@keyframes vd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vd__refreshing {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--ink-300);
+}
+
+.vd__blockers {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--warning);
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+}
+
+.vd__blockers strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.vd__blockers ul {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vd__blockers li {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--ink-700);
+}
+
+.vd__start {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.vd__closed,
+.vd__readonly {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-500);
+}
+
+.vd__closed svg {
+  color: var(--success);
+}
+
+.vd__note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-700);
+  white-space: pre-wrap;
+}
+
+.vd__verified-tick {
+  margin-left: 5px;
+  color: var(--success);
+  vertical-align: -2px;
+}

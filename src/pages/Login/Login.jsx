@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import Icon from "../../icons/Icon.jsx";
 import Checkbox from "../../components/ui/Checkbox/Checkbox.jsx";
 import useAuth from "../../hooks/useAuth.js";
-import logo from "../../assets/logo.png";
+import wordmark from "../../assets/kribble-wordmark.png";
 import illustration from "../../assets/login-illustration.png";
 import "./Login.css";
 
@@ -51,7 +51,6 @@ export default function Login() {
     else if (!emailPattern.test(email.trim())) next.email = "That doesn't look like a valid email.";
 
     if (!password) next.password = "Enter your password.";
-    else if (password.length < 6) next.password = "Passwords are at least 6 characters.";
 
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -66,8 +65,11 @@ export default function Login() {
     try {
       await signIn({ email, password, remember });
       navigate(destination, { replace: true });
-    } catch {
-      setErrors({ form: "We couldn't sign you in. Please try again." });
+    } catch (caught) {
+      // The API already writes messages meant for a human ("Incorrect email
+      // or password.", "This console is for Kribble operations staff only.").
+      // Showing our own generic line instead would hide why it failed.
+      setErrors({ form: caught?.message || "We couldn't sign you in. Please try again." });
     } finally {
       setLoading(false);
     }
@@ -83,7 +85,7 @@ export default function Login() {
           {/* ---------- Brand side ---------- */}
           <section className="login__intro">
             <div className="login__brand">
-              <img src={logo} alt="Kinderly" className="login__logo" />
+              <img src={wordmark} alt="Kribble" className="login__logo" />
             </div>
 
             <p className="login__badge">
@@ -94,7 +96,7 @@ export default function Login() {
             <h1 className="login__title">
               Welcome to
               <br />
-              <em>Kinderly</em> Operations
+              <em>Kribble</em> Operations
             </h1>
 
             <p className="login__lede">
@@ -126,7 +128,7 @@ export default function Login() {
               </span>
 
               <h2 className="login__card-title">
-                Log in to <em>Kinderly</em> Operations
+                Log in to <em>Kribble</em> Operations
               </h2>
               <p className="login__card-sub">Enter your credentials to access the operations dashboard.</p>
 
@@ -237,7 +239,7 @@ export default function Login() {
           </section>
         </div>
 
-        <footer className="login__footer">© 2026 Kinderly. All rights reserved.</footer>
+        <footer className="login__footer">© 2026 Kribble. All rights reserved.</footer>
       </div>
     </div>
   );

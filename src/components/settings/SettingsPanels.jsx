@@ -48,7 +48,7 @@ export function PlansPanel({ plans, commission, onPlanChange, onCommissionChange
     <>
       <Panel
         title="Listing Plans"
-        description="What a daycare center pays Kinderly to be listed. Parents' fees are set by each center."
+        description="What a daycare center pays Kribble to be listed. Parents' fees are set by each center."
       >
         <div className="settings-plans">
           {plans.map((plan) => (
@@ -97,7 +97,7 @@ export function PlansPanel({ plans, commission, onPlanChange, onCommissionChange
         </p>
       </Panel>
 
-      <Panel title="Commission" description="Kinderly's cut of every fee a parent pays through the app.">
+      <Panel title="Commission" description="Kribble's cut of every fee a parent pays through the app.">
         <div className="settings-grid">
           <TextField
             label="Commission rate (%)"
@@ -204,7 +204,7 @@ export function NotificationsPanel({ rows, onToggle }) {
 
 export function SecurityPanel({ values, onChange }) {
   return (
-    <Panel title="Security" description="Policies applied to every Kinderly operations account.">
+    <Panel title="Security" description="Policies applied to every Kribble operations account.">
       <div className="settings-grid">
         <TextField
           label="Two-factor authentication"

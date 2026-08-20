@@ -2,8 +2,8 @@
 export const COMMISSION_RATE = 0.08;
 
 export const generalSettings = {
-  platformName: "Kinderly",
-  supportEmail: "support@kinderly.in",
+  platformName: "Kribble",
+  supportEmail: "support@kribblecare.com",
   supportPhone: "+91 80 4000 1234",
   timezone: "Asia/Kolkata (IST)",
   currency: "INR (₹)",

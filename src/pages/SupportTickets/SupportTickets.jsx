@@ -180,7 +180,7 @@ export default function SupportTickets() {
     <div className={`page ${active ? "page--with-drawer" : ""}`.trim()}>
       <PageHeader
         title="Support Tickets"
-        subtitle="Queries raised by daycare centers and by parents using the Kinderly app."
+        subtitle="Queries raised by daycare centers and by parents using the Kribble app."
         actions={
           <>
             <Button icon="upload">Export</Button>

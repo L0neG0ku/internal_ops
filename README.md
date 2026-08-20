@@ -1,16 +1,75 @@
-# React + Vite
+# Kribble — Internal Ops Console
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React app Kribble's operations team uses to verify daycare centres, manage
+listings and see who is on staff. It talks to the FastAPI backend in
+`D:\KINDERLY\backend`.
 
-Currently, two official plugins are available:
+## Running it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The console needs the API running. Two terminals:
 
-## React Compiler
+**1. The API**
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+cd D:/KINDERLY/backend && ./venv/Scripts/python.exe -m uvicorn app.main:app --reload
+```
 
-## Expanding the ESLint configuration
+**2. This app**
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+cd D:/KINDERLY/Internal_ops/test3 && npm run dev
+```
+
+Then open http://localhost:5173.
+
+Vite proxies `/api/*` to `http://127.0.0.1:8000` (see `vite.config.js`), so
+everything is same-origin in development and there is no CORS to configure.
+Copy `.env.example` to `.env` if you need to point somewhere else.
+
+## Signing in
+
+Only accounts with an `OPS_*` role can get in — a daycare owner who signs in
+correctly is still refused, by design. Create a staff account with the backend
+script:
+
+```bash
+cd D:/KINDERLY/backend && ./venv/Scripts/python.exe scripts/create_ops_user.py
+```
+
+## What is live and what is not
+
+| Screen | Source |
+| --- | --- |
+| Login | `POST /v1/auth/login`, `GET /v1/auth/me` |
+| Dashboard — stat cards, queue, centre status | `/v1/ops/*` |
+| Dashboard — revenue, subscriptions, cities, activity | mock |
+| Verification Center | `/v1/ops/verification-requests/*`, `/v1/ops/documents/*` |
+| Daycare Centers | `/v1/ops/daycares/*` |
+| Users & Admins | `/v1/ops/users/*` |
+| Subscriptions, Support Tickets, Reports, Notifications, Settings | mock |
+
+The mock screens are waiting on backends that do not exist yet — there is no
+billing, ticketing or notification API. Their data lives in `src/data/`.
+
+## How the API layer is put together
+
+```
+src/lib/apiClient.js    fetch wrapper: base URL, bearer token, envelope
+                        unwrapping, ApiError, silent refresh on 401
+src/lib/tokens.js       where the access + refresh tokens are stored
+src/lib/mappers.js      API records -> the shapes the components render
+src/api/auth.js         one function per auth endpoint
+src/api/ops.js          one function per /v1/ops endpoint
+src/hooks/useApiResource.js   load + abort + reload
+src/hooks/useServerTable.js   search, filters and paging as query params
+```
+
+Nothing calls `fetch` directly, and no component reads a snake_case field —
+if a label looks wrong on screen, `mappers.js` is the file to open.
+
+## Roles
+
+`OPS_SUPER_ADMIN` and `OPS_REVIEWER` can decide verifications. `OPS_SUPPORT`,
+`OPS_FINANCE` and `OPS_READONLY` see the same screens read-only; the decision
+buttons and bulk actions are hidden for them. The backend enforces this too —
+the UI just avoids offering a button that would 403.

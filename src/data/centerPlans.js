@@ -4,7 +4,7 @@ import { daycareCenters } from "./daycareCenters.js";
 import { platformPlans } from "./settings.js";
 
 /**
- * Stream 1 — what each daycare pays Kinderly to be listed.
+ * Stream 1 — what each daycare pays Kribble to be listed.
  * One plan per center, so the counts line up with the Centers page.
  */
 const cycleWeights = ["monthly", "monthly", "monthly", "monthly", "quarterly", "yearly", "weekly", "daily"];

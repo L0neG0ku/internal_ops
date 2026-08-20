@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Card from "../../components/ui/Card/Card.jsx";
 import PageHeader from "../../components/ui/PageHeader/PageHeader.jsx";
 import StatTiles from "../../components/ui/StatTiles/StatTiles.jsx";
@@ -11,133 +11,146 @@ import EmptyState from "../../components/ui/EmptyState/EmptyState.jsx";
 import Button from "../../components/ui/Button/Button.jsx";
 import Badge from "../../components/ui/Badge/Badge.jsx";
 import Icon from "../../icons/Icon.jsx";
-import KebabMenu from "../../components/ui/KebabMenu/KebabMenu.jsx";
-import useTableControls from "../../hooks/useTableControls.js";
-import {
-  adminCounts,
-  adminUsers as seedUsers,
-  roleOptions,
-  roles,
-  userStatusOptions,
-} from "../../data/adminUsers.js";
+import { ErrorState, InlineLoader, TableSkeleton } from "../../components/ui/LoadState/LoadState.jsx";
+import useApiResource from "../../hooks/useApiResource.js";
+import useServerTable from "../../hooks/useServerTable.js";
+import * as ops from "../../api/ops.js";
+import { mapStaffUser, roleValue } from "../../lib/mappers.js";
+import { roles } from "../../data/adminUsers.js";
 import "./Users.css";
 
-const tiles = [
-  { id: "total", label: "Total Admins", value: String(adminCounts.total), note: "across 5 roles", tone: "brand", icon: "users" },
-  { id: "active", label: "Active", value: String(adminCounts.active), note: "signed in recently", tone: "success", icon: "userCheck" },
-  { id: "invited", label: "Pending Invites", value: String(adminCounts.invited), note: "awaiting acceptance", tone: "warning", icon: "mail" },
-  { id: "suspended", label: "Suspended", value: String(adminCounts.suspended), note: "access revoked", tone: "danger", icon: "ban" },
-  {
-    id: "twofa",
-    label: "2FA Enabled",
-    value: `${Math.round((adminCounts.twoFactor / adminCounts.total) * 100)}%`,
-    note: `${adminCounts.total - adminCounts.twoFactor} still to enrol`,
-    tone: "info",
-    icon: "shieldCheck",
-  },
+const ROLE_OPTIONS = [
+  "All Roles",
+  "Super Admin",
+  "Verification Reviewer",
+  "Support Agent",
+  "Finance",
+  "Read-only",
 ];
 
-const rowActions = [
-  { id: "role", label: "Change role", icon: "edit" },
-  { id: "reset", label: "Send password reset", icon: "mail" },
-  { id: "2fa", label: "Reset 2FA", icon: "shieldCheck" },
-  { id: "suspend", label: "Suspend access", icon: "ban", tone: "danger" },
-];
+const STATUS_OPTIONS = ["All Status", "Active", "Suspended", "Deleted"];
+const STATUS_VALUES = { Active: "ACTIVE", Suspended: "SUSPENDED", Deleted: "DELETED" };
 
 export default function Users() {
-  const [users, setUsers] = useState(seedUsers);
-
   const filterDefs = useMemo(
     () => [
-      { key: "role", label: "Role", options: roleOptions, accessor: (row) => row.role },
-      { key: "status", label: "Status", options: userStatusOptions, accessor: (row) => row.status },
+      { key: "role", label: "Role", param: "role", options: ROLE_OPTIONS, toParam: roleValue },
       {
-        key: "twofa",
-        label: "2FA",
-        options: ["All 2FA", "Enabled", "Not enabled"],
-        predicate: (row, value) => (value === "Enabled" ? row.twoFactor : !row.twoFactor),
+        key: "status",
+        label: "Status",
+        param: "status",
+        options: STATUS_OPTIONS,
+        toParam: (value) => STATUS_VALUES[value],
       },
     ],
     []
   );
 
-  const table = useTableControls({
-    rows: users,
-    filterDefs,
-    initialPageSize: 10,
-    searchFields: [(row) => row.name, (row) => row.email, (row) => row.role],
-  });
+  const table = useServerTable({ filterDefs, initialPageSize: 10 });
 
-  const toggleSuspend = (id) =>
-    setUsers((current) =>
-      current.map((row) =>
-        row.id === id
-          ? { ...row, status: row.status === "Suspended" ? "Active" : "Suspended" }
-          : row
-      )
-    );
+  const { data, meta, loading, error, reload } = useApiResource(
+    (signal) => ops.listUsers(table.params, { signal }),
+    [table.paramsKey]
+  );
+
+  const { data: stats } = useApiResource((signal) => ops.userStats({ signal }), []);
+
+  const users = useMemo(() => (data || []).map(mapStaffUser), [data]);
+  const total = meta?.total ?? users.length;
+
+  const tiles = useMemo(() => {
+    if (!stats) return [];
+    const roleCount = Object.values(stats.by_role).filter(Boolean).length;
+    return [
+      { id: "total", label: "Total Staff", value: String(stats.total), note: `across ${roleCount} roles`, tone: "brand", icon: "users" },
+      { id: "active", label: "Active", value: String(stats.active), note: "can sign in", tone: "success", icon: "userCheck" },
+      {
+        id: "pending",
+        label: "Awaiting Activation",
+        value: String(stats.awaiting_activation),
+        note: "no password set",
+        tone: "warning",
+        icon: "mail",
+      },
+      { id: "suspended", label: "Suspended", value: String(stats.suspended), note: "access revoked", tone: "danger", icon: "ban" },
+      {
+        id: "reviewers",
+        label: "Reviewers",
+        value: String(
+          (stats.by_role.OPS_REVIEWER || 0) + (stats.by_role.OPS_SUPER_ADMIN || 0)
+        ),
+        note: "can decide verifications",
+        tone: "info",
+        icon: "shieldCheck",
+      },
+    ];
+  }, [stats]);
 
   const columns = [
     {
       key: "user",
       header: "User",
-      width: 240,
+      width: 250,
       render: (row) => (
         <EntityCell initials={row.initials} tone={row.tone} title={row.name} subtitle={row.email} />
       ),
     },
     { key: "role", header: "Role", render: (row) => <StatusPill status={row.role} /> },
     { key: "status", header: "Status", render: (row) => <StatusPill status={row.status} /> },
-    { key: "lastLogin", header: "Last Login", render: (row) => <span className="cell-muted">{row.lastLogin}</span> },
     {
-      key: "twoFactor",
-      header: "2FA",
+      key: "workload",
+      header: "Open Reviews",
+      align: "right",
       render: (row) =>
-        row.twoFactor ? (
+        row.openAssignments ? (
+          <strong className="users__workload">{row.openAssignments}</strong>
+        ) : (
+          <span className="cell-muted">—</span>
+        ),
+    },
+    {
+      key: "lastLogin",
+      header: "Last Login",
+      render: (row) => <span className="cell-muted">{row.lastLogin}</span>,
+    },
+    {
+      key: "activated",
+      header: "Account",
+      render: (row) =>
+        row.activated ? (
           <span className="users__twofa is-on">
             <Icon name="shieldCheck" size={14} />
-            Enabled
+            Activated
           </span>
         ) : (
           <span className="users__twofa">
             <Icon name="alertCircle" size={14} />
-            Not set
+            No password
           </span>
         ),
     },
-    { key: "addedOn", header: "Added On", render: (row) => <span className="cell-muted">{row.addedOn}</span> },
     {
-      key: "action",
-      header: "Action",
-      align: "right",
-      width: 60,
-      render: (row) => (
-        <span className="cell-actions">
-          <KebabMenu
-            items={rowActions}
-            onSelect={(item) => (item.id === "suspend" ? toggleSuspend(row.id) : undefined)}
-          />
-        </span>
-      ),
+      key: "addedOn",
+      header: "Added On",
+      render: (row) => <span className="cell-muted">{row.addedOn}</span>,
     },
   ];
+
+  const firstLoad = loading && !data;
 
   return (
     <div className="page">
       <PageHeader
         title="Users & Admins"
-        subtitle="Kinderly operations staff and what each of them can access."
+        subtitle="Kribble operations staff and what each of them can access."
         actions={
-          <>
-            <Button icon="upload">Export</Button>
-            <Button variant="primary" icon="userPlus">
-              Invite Admin
-            </Button>
-          </>
+          <Button icon="rotateCcw" onClick={reload} disabled={loading}>
+            Refresh
+          </Button>
         }
       />
 
-      <StatTiles tiles={tiles} />
+      {tiles.length ? <StatTiles tiles={tiles} /> : null}
 
       <Card className="users__roles">
         <h2>Roles</h2>
@@ -146,7 +159,7 @@ export default function Users() {
             <li key={role.id}>
               <Badge tone={role.tone}>{role.name}</Badge>
               <p>{role.description}</p>
-              <small>{users.filter((user) => user.role === role.name).length} people</small>
+              <small>{stats?.by_role?.[role.apiRole] ?? 0} people</small>
             </li>
           ))}
         </ul>
@@ -155,37 +168,54 @@ export default function Users() {
       <FilterBar
         query={table.query}
         onQueryChange={table.setQuery}
-        searchPlaceholder="Search by name, email or role..."
+        searchPlaceholder="Search by name or email..."
         filters={table.filters}
         onFilterChange={table.setFilter}
         onReset={table.reset}
       />
 
       <Card>
-        <DataTable
-          columns={columns}
-          rows={table.rows}
-          minWidth={980}
-          emptyState={
-            <EmptyState
-              icon="users"
-              title="No admins match those filters"
-              action={
-                <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
-                  Reset filters
-                </Button>
+        <InlineLoader active={loading && Boolean(data)} />
+
+        {error ? (
+          <ErrorState error={error} onRetry={reload} />
+        ) : firstLoad ? (
+          <TableSkeleton rows={6} columns={6} />
+        ) : (
+          <>
+            <DataTable
+              columns={columns}
+              rows={users}
+              minWidth={1000}
+              emptyState={
+                <EmptyState
+                  icon="users"
+                  title="No staff match those filters"
+                  description={
+                    table.isDirty
+                      ? "Try a different search term or clear the filters."
+                      : "No ops accounts exist yet. Create one with scripts/create_ops_user.py."
+                  }
+                  action={
+                    table.isDirty ? (
+                      <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
+                        Reset filters
+                      </Button>
+                    ) : null
+                  }
+                />
               }
             />
-          }
-        />
 
-        <Pagination
-          page={table.page}
-          pageSize={table.pageSize}
-          total={table.total}
-          onPageChange={table.setPage}
-          onPageSizeChange={table.setPageSize}
-        />
+            <Pagination
+              page={table.page}
+              pageSize={table.pageSize}
+              total={total}
+              onPageChange={table.setPage}
+              onPageSizeChange={table.setPageSize}
+            />
+          </>
+        )}
       </Card>
     </div>
   );

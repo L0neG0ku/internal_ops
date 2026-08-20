@@ -2,36 +2,45 @@ import { TODAY, addDays, formatDate } from "../utils/date.js";
 import { createRandom, firstNames, lastNames, pick, reviewers } from "./pools.js";
 
 /**
- * Kinderly's own operations staff. Daycare owners are not admins — they live
- * on the Daycare Centers page.
+ * The role catalogue shown on the Users & Admins page.
+ *
+ * The people themselves come from GET /v1/ops/users — only these static
+ * descriptions live here, because the API returns a role enum and nothing
+ * that explains what the role is allowed to do. `apiRole` is the key that
+ * matches them up with the counts in /v1/ops/users/stats.
  */
 export const roles = [
   {
     id: "super-admin",
+    apiRole: "OPS_SUPER_ADMIN",
     name: "Super Admin",
     description: "Full access, including billing, settings and admin management.",
     tone: "brand",
   },
   {
     id: "reviewer",
+    apiRole: "OPS_REVIEWER",
     name: "Verification Reviewer",
     description: "Reviews onboarding applications and approves or rejects centers.",
     tone: "info",
   },
   {
     id: "support",
+    apiRole: "OPS_SUPPORT",
     name: "Support Agent",
     description: "Handles tickets from daycare centers and parents.",
     tone: "success",
   },
   {
     id: "finance",
+    apiRole: "OPS_FINANCE",
     name: "Finance",
     description: "Manages subscriptions, invoices, commissions and payouts.",
     tone: "warning",
   },
   {
     id: "read-only",
+    apiRole: "OPS_READONLY",
     name: "Read-only",
     description: "Can view dashboards and reports but cannot make changes.",
     tone: "neutral",
@@ -46,18 +55,18 @@ const lastLoginLabel = (hoursAgo) => {
 };
 
 const seeded = [
-  { name: "Admin Ops", email: "ops@kinderly.in", role: "Super Admin", status: "Active", hours: 0, twoFactor: true },
-  { name: "Sneha Kapoor", email: "sneha.kapoor@kinderly.in", role: "Verification Reviewer", status: "Active", hours: 1, twoFactor: true },
-  { name: "Rohit Jain", email: "rohit.jain@kinderly.in", role: "Verification Reviewer", status: "Active", hours: 3, twoFactor: true },
-  { name: "Anjali Mehta", email: "anjali.mehta@kinderly.in", role: "Verification Reviewer", status: "Active", hours: 6, twoFactor: false },
-  { name: "Vikas Sharma", email: "vikas.sharma@kinderly.in", role: "Verification Reviewer", status: "Active", hours: 26, twoFactor: true },
-  { name: "Farah Khan", email: "farah.khan@kinderly.in", role: "Support Agent", status: "Active", hours: 2, twoFactor: true },
-  { name: "Dev Menon", email: "dev.menon@kinderly.in", role: "Support Agent", status: "Active", hours: 4, twoFactor: false },
-  { name: "Ritika Bose", email: "ritika.bose@kinderly.in", role: "Support Agent", status: "Active", hours: 9, twoFactor: true },
-  { name: "Aman Verma", email: "aman.verma@kinderly.in", role: "Finance", status: "Active", hours: 20, twoFactor: true },
-  { name: "Kavya Reddy", email: "kavya.reddy@kinderly.in", role: "Finance", status: "Invited", hours: 999, twoFactor: false },
-  { name: "Nikhil Rao", email: "nikhil.rao@kinderly.in", role: "Read-only", status: "Active", hours: 50, twoFactor: false },
-  { name: "Pooja Desai", email: "pooja.desai@kinderly.in", role: "Support Agent", status: "Suspended", hours: 340, twoFactor: false },
+  { name: "Admin Ops", email: "ops@kribblecare.com", role: "Super Admin", status: "Active", hours: 0, twoFactor: true },
+  { name: "Sneha Kapoor", email: "sneha.kapoor@kribblecare.com", role: "Verification Reviewer", status: "Active", hours: 1, twoFactor: true },
+  { name: "Rohit Jain", email: "rohit.jain@kribblecare.com", role: "Verification Reviewer", status: "Active", hours: 3, twoFactor: true },
+  { name: "Anjali Mehta", email: "anjali.mehta@kribblecare.com", role: "Verification Reviewer", status: "Active", hours: 6, twoFactor: false },
+  { name: "Vikas Sharma", email: "vikas.sharma@kribblecare.com", role: "Verification Reviewer", status: "Active", hours: 26, twoFactor: true },
+  { name: "Farah Khan", email: "farah.khan@kribblecare.com", role: "Support Agent", status: "Active", hours: 2, twoFactor: true },
+  { name: "Dev Menon", email: "dev.menon@kribblecare.com", role: "Support Agent", status: "Active", hours: 4, twoFactor: false },
+  { name: "Ritika Bose", email: "ritika.bose@kribblecare.com", role: "Support Agent", status: "Active", hours: 9, twoFactor: true },
+  { name: "Aman Verma", email: "aman.verma@kribblecare.com", role: "Finance", status: "Active", hours: 20, twoFactor: true },
+  { name: "Kavya Reddy", email: "kavya.reddy@kribblecare.com", role: "Finance", status: "Invited", hours: 999, twoFactor: false },
+  { name: "Nikhil Rao", email: "nikhil.rao@kribblecare.com", role: "Read-only", status: "Active", hours: 50, twoFactor: false },
+  { name: "Pooja Desai", email: "pooja.desai@kribblecare.com", role: "Support Agent", status: "Suspended", hours: 340, twoFactor: false },
 ];
 
 function generate() {
@@ -74,7 +83,7 @@ function generate() {
     return {
       id: `USR-${1008 - index}`,
       name,
-      email: `${name.toLowerCase().replace(/[^a-z]/g, ".")}@kinderly.in`,
+      email: `${name.toLowerCase().replace(/[^a-z]/g, ".")}@kribblecare.com`,
       role: roles[(index + 2) % roles.length].name,
       status: index % 7 === 0 ? "Invited" : "Active",
       hours: 5 + Math.floor(random() * 200),

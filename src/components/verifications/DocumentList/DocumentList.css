@@ -13,21 +13,106 @@
   color: var(--success);
 }
 
-.doc-list__row.is-missing > svg {
+.doc-list__row.is-rejected > svg {
+  color: var(--danger);
+}
+
+.doc-list__row.is-pending > svg {
   color: var(--warning);
 }
 
-.doc-list__name {
+.doc-list__row.is-busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.doc-list__text {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.doc-list__text strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11.5px;
-  color: var(--ink-700);
+  font-weight: 600;
+  color: var(--ink-800);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.doc-list__row.is-missing .doc-list__name {
-  color: var(--ink-500);
+.doc-list__text small {
+  font-size: 10.5px;
+  color: var(--ink-400);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-list__row.is-pending .doc-list__text strong {
+  color: var(--ink-700);
+}
+
+.doc-list__required {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: var(--r-full);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.doc-list__none,
+.photo-grid__none {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--ink-400);
+}
+
+.doc-list__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.doc-list__act {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--ink-400);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.doc-list__act:hover:not(:disabled).is-approve {
+  background: var(--success-soft);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.doc-list__act:hover:not(:disabled).is-reject {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.doc-list__act:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .doc-list__view {
@@ -42,4 +127,10 @@
 
 .doc-list__view:hover {
   background: var(--brand-100);
+}
+
+.doc-list__view.is-disabled {
+  background: var(--surface-muted);
+  color: var(--ink-300);
+  cursor: not-allowed;
 }
