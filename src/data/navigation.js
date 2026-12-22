@@ -1,7 +1,14 @@
-import { centerCounts } from "./daycareCenters.js";
-import { ticketCounts } from "./tickets.js";
-
-/** Badges read from the same data the pages use, so they never drift. */
+/**
+ * The nav itself. Badge NUMBERS are not here any more.
+ *
+ * They used to come from `daycareCenters.js` and `tickets.js`, which was
+ * fine while both screens were mock and actively wrong once they were not:
+ * the sidebar advertised 32 open tickets beside a queue holding 4. A badge
+ * that disagrees with the screen it points at is worse than no badge.
+ *
+ * `badgeKey` names which live counter the Sidebar should read. See
+ * Sidebar.jsx, which fetches them.
+ */
 export const navItems = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard", path: "/" },
   {
@@ -9,7 +16,7 @@ export const navItems = [
     label: "Verifications",
     icon: "shieldCheck",
     path: "/verifications",
-    badge: centerCounts.pending,
+    badgeKey: "verifications",
   },
   { id: "centers", label: "Daycare Centers", icon: "building", path: "/centers" },
   { id: "subscriptions", label: "Subscriptions", icon: "card", path: "/subscriptions" },
@@ -18,7 +25,7 @@ export const navItems = [
     label: "Support Tickets",
     icon: "headset",
     path: "/support-tickets",
-    badge: ticketCounts.open,
+    badgeKey: "tickets",
   },
   { id: "reports", label: "Reports & Analytics", icon: "barChart", path: "/reports" },
   { id: "users", label: "Users & Admins", icon: "users", path: "/users" },

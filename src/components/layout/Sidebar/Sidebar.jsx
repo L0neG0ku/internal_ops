@@ -6,6 +6,8 @@ import KebabMenu from "../../ui/KebabMenu/KebabMenu.jsx";
 import mark from "../../../assets/kribble-mark.png";
 import { navItems, sidebarAccount } from "../../../data/navigation.js";
 import useAuth from "../../../hooks/useAuth.js";
+import useApiResource from "../../../hooks/useApiResource.js";
+import * as ops from "../../../api/ops.js";
 import "./Sidebar.css";
 
 const accountActions = [
@@ -19,6 +21,20 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapse }) 
   const navigate = useNavigate();
 
   const account = user || sidebarAccount;
+
+  // The badge numbers, live.
+  //
+  // Two cheap stats calls, both already served to the pages they point at.
+  // If either fails the badge simply does not render — a sidebar is not the
+  // place to report an API error, and a stale or invented number beside a
+  // real screen is exactly what this replaced.
+  const { data: queueStats } = useApiResource((signal) => ops.verificationStats({ signal }), []);
+  const { data: ticketStats } = useApiResource((signal) => ops.ticketStats({ signal }), []);
+
+  const badges = {
+    verifications: queueStats?.pending,
+    tickets: ticketStats?.open,
+  };
 
   const handleAccountAction = async (item) => {
     if (item.id === "signout") {
@@ -52,7 +68,9 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapse }) 
 
       <nav className="sidebar__nav" aria-label="Main">
         <ul>
-          {navItems.map((item) => (
+          {navItems.map((item) => {
+            const badge = item.badgeKey ? badges[item.badgeKey] : undefined;
+            return (
             <li key={item.id}>
               <NavLink
                 to={item.path}
@@ -63,13 +81,14 @@ export default function Sidebar({ open, collapsed, onClose, onToggleCollapse }) 
               >
                 <span className="sidebar__link-icon">
                   <Icon name={item.icon} size={19} />
-                  {item.badge ? <span className="sidebar__link-dot" /> : null}
+                  {badge ? <span className="sidebar__link-dot" /> : null}
                 </span>
                 <span className="sidebar__link-label">{item.label}</span>
-                {item.badge ? <span className="sidebar__link-badge">{item.badge}</span> : null}
+                {badge ? <span className="sidebar__link-badge">{badge}</span> : null}
               </NavLink>
             </li>
-          ))}
+            );
+          })}
         </ul>
       </nav>
 
