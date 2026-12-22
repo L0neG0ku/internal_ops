@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import Card from "../../components/ui/Card/Card.jsx";
 import PageHeader from "../../components/ui/PageHeader/PageHeader.jsx";
 import StatTiles from "../../components/ui/StatTiles/StatTiles.jsx";
@@ -11,104 +12,196 @@ import EmptyState from "../../components/ui/EmptyState/EmptyState.jsx";
 import Button from "../../components/ui/Button/Button.jsx";
 import Badge from "../../components/ui/Badge/Badge.jsx";
 import Avatar from "../../components/ui/Avatar/Avatar.jsx";
-import KebabMenu from "../../components/ui/KebabMenu/KebabMenu.jsx";
+import { ErrorState, TableSkeleton } from "../../components/ui/LoadState/LoadState.jsx";
 import TicketDrawer from "../../components/tickets/TicketDrawer/TicketDrawer.jsx";
-import useTableControls from "../../hooks/useTableControls.js";
-import { formatDate, formatTime } from "../../utils/date.js";
+import useApiResource from "../../hooks/useApiResource.js";
+import useServerTable from "../../hooks/useServerTable.js";
+import useAuth from "../../hooks/useAuth.js";
+import * as ops from "../../api/ops.js";
 import {
-  assigneeOptions,
-  requesterTypeOptions,
-  ticketCategoryOptions,
-  ticketCounts,
-  ticketPriorityOptions,
-  ticketStatusOptions,
-  tickets as seedTickets,
-} from "../../data/tickets.js";
+  mapReviewer,
+  mapTicket,
+  ticketCategoryValue,
+  ticketPriorityValue,
+  ticketStatusValue,
+} from "../../lib/mappers.js";
 import "./SupportTickets.css";
 
-const tiles = [
-  { id: "open", label: "Open Tickets", value: String(ticketCounts.open), note: "4 from yesterday", direction: "down", tone: "warning", icon: "inbox" },
-  { id: "progress", label: "In Progress", value: String(ticketCounts.inProgress), note: "being worked on", tone: "info", icon: "refresh" },
-  { id: "waiting", label: "Waiting for Response", value: String(ticketCounts.waiting), note: "awaiting requester", tone: "brand", icon: "clock" },
-  { id: "resolved", label: "Resolved Today", value: String(ticketCounts.resolvedToday), note: "5 today", direction: "up", tone: "success", icon: "checkCircle" },
-  { id: "response", label: "Avg. First Response", value: "41 min", note: "8 min faster", direction: "down", tone: "danger", icon: "message" },
+/**
+ * The support queue, on the real API.
+ *
+ * This screen used to run on `src/data/tickets.js` — 240 generated tickets
+ * with a working drawer and no table behind it. The shape it assumed was
+ * close enough that the columns survived the move; what changed is that the
+ * filtering now happens in Postgres (`useServerTable`, not
+ * `useTableControls`), because a support queue is the one table that only
+ * ever grows.
+ *
+ * Two of the old mock tiles are gone rather than reimplemented:
+ * "Resolved Today" and "Avg. First Response" both needed a time window the
+ * stats endpoint does not compute, and inventing them here would mean the
+ * number on screen was arithmetic nobody could check. "Awaiting first reply"
+ * replaces them, which is the number a support team actually acts on.
+ */
+
+const STATUS_FILTER = [
+  "All Status",
+  "Open",
+  "In Progress",
+  "Waiting for Response",
+  "Resolved",
+  "Closed",
 ];
 
-const rowActions = [
-  { id: "open", label: "Open conversation", icon: "message" },
-  { id: "assign", label: "Assign to me", icon: "userCheck" },
-  { id: "escalate", label: "Escalate", icon: "flag" },
-  { id: "close", label: "Close ticket", icon: "close", tone: "danger" },
+const PRIORITY_FILTER = ["All Priorities", "Urgent", "High", "Medium", "Low"];
+
+const CATEGORY_FILTER = [
+  "All Categories",
+  "Verification",
+  "Payments",
+  "Account",
+  "Technical",
+  "Parent Complaint",
+  "Other",
 ];
 
 export default function SupportTickets() {
-  const [tickets, setTickets] = useState(seedTickets);
+  const { can } = useAuth();
+  const canWork = can("support");
   const [activeId, setActiveId] = useState(null);
 
+  // --- Agents, for the assignee filter and the drawer's dropdown ------------
+  const { data: agentRows } = useApiResource(
+    (signal) => ops.listSupportAgents({ signal }),
+    []
+  );
+  const agents = useMemo(() => (agentRows || []).map(mapReviewer), [agentRows]);
+
+  const assigneeOptions = useMemo(
+    () => ["All Assignees", "Assigned to me", "Unassigned", ...agents.map((a) => a.name)],
+    [agents]
+  );
+
+  // --- Filters --------------------------------------------------------------
   const filterDefs = useMemo(
     () => [
-      { key: "status", label: "Status", options: ticketStatusOptions, accessor: (row) => row.status },
-      { key: "priority", label: "Priority", options: ticketPriorityOptions, accessor: (row) => row.priority },
-      { key: "category", label: "Category", options: ticketCategoryOptions, accessor: (row) => row.category },
-      { key: "requester", label: "Requester", options: requesterTypeOptions, accessor: (row) => row.requester.type },
-      { key: "assignee", label: "Assignee", options: assigneeOptions, accessor: (row) => row.assignee?.name || "Unassigned" },
+      {
+        key: "status",
+        label: "Status",
+        param: "status",
+        options: STATUS_FILTER,
+        toParam: ticketStatusValue,
+      },
+      {
+        key: "priority",
+        label: "Priority",
+        param: "priority",
+        options: PRIORITY_FILTER,
+        toParam: ticketPriorityValue,
+      },
+      {
+        key: "category",
+        label: "Category",
+        param: "category",
+        options: CATEGORY_FILTER,
+        toParam: ticketCategoryValue,
+      },
+      {
+        key: "assignee",
+        label: "Assignee",
+        param: "assigned_to",
+        options: assigneeOptions,
+        toParam: (value) => {
+          if (value === "Assigned to me") return "me";
+          if (value === "Unassigned") return "unassigned";
+          return agents.find((item) => item.name === value)?.id ?? null;
+        },
+      },
     ],
+    [assigneeOptions, agents]
+  );
+
+  const table = useServerTable({ filterDefs, initialPageSize: 10 });
+
+  // --- Data -----------------------------------------------------------------
+  const {
+    data: ticketRows,
+    meta,
+    loading,
+    error,
+    reload: reloadQueue,
+  } = useApiResource((signal) => ops.listTickets(table.params, { signal }), [table.paramsKey]);
+
+  const { data: stats, reload: reloadStats } = useApiResource(
+    (signal) => ops.ticketStats({ signal }),
     []
   );
 
-  const table = useTableControls({
-    rows: tickets,
-    filterDefs,
-    searchFields: [
-      (row) => row.id,
-      (row) => row.subject,
-      (row) => row.requester.name,
-      (row) => row.centerName,
-    ],
-  });
+  const rows = useMemo(() => (ticketRows || []).map(mapTicket), [ticketRows]);
+  const total = meta?.total ?? rows.length;
 
-  const active = tickets.find((row) => row.id === activeId) || null;
+  /** Anything done to a ticket changes both the queue and the tiles. */
+  const refreshAll = useCallback(() => {
+    reloadQueue();
+    reloadStats();
+  }, [reloadQueue, reloadStats]);
 
-  const updateTicket = (id, patch) =>
-    setTickets((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-
-  const addReply = (id, body) => {
-    const now = new Date();
-    setTickets((current) =>
-      current.map((row) =>
-        row.id === id
-          ? {
-              ...row,
-              status: row.status === "Open" ? "In Progress" : row.status,
-              lastActivity: formatDate(now),
-              messages: [
-                ...row.messages,
-                {
-                  id: `m-${now.getTime()}`,
-                  author: "Admin Ops",
-                  initials: "AO",
-                  tone: "brand",
-                  role: "agent",
-                  body,
-                  date: formatDate(now),
-                  time: formatTime(now),
-                },
-              ],
-            }
-          : row
-      )
-    );
-  };
+  const tiles = useMemo(() => {
+    if (!stats) return [];
+    return [
+      {
+        id: "open",
+        label: "Open Tickets",
+        value: String(stats.open),
+        note: `${stats.unassigned} unassigned`,
+        tone: "warning",
+        icon: "inbox",
+      },
+      {
+        id: "progress",
+        label: "In Progress",
+        value: String(stats.in_progress),
+        note: `${stats.assigned_to_me} assigned to you`,
+        tone: "info",
+        icon: "refresh",
+      },
+      {
+        id: "waiting",
+        label: "Waiting for Response",
+        value: String(stats.waiting_for_response),
+        note: "awaiting the requester",
+        tone: "brand",
+        icon: "clock",
+      },
+      {
+        id: "resolved",
+        label: "Resolved",
+        value: String(stats.resolved),
+        note: `${stats.closed} closed`,
+        tone: "success",
+        icon: "checkCircle",
+      },
+      {
+        // The one that matters: a ticket nobody has answered.
+        id: "unanswered",
+        label: "Awaiting First Reply",
+        value: String(stats.awaiting_first_reply),
+        note: stats.awaiting_first_reply ? "nobody has replied yet" : "all answered",
+        tone: stats.awaiting_first_reply ? "danger" : "success",
+        icon: "message",
+      },
+    ];
+  }, [stats]);
 
   const columns = [
     {
       key: "ticket",
       header: "Ticket",
-      width: 260,
+      width: 280,
       render: (row) => (
         <span className="cell-stack">
           <strong className="tickets__subject">{row.subject}</strong>
-          <small>{row.id}</small>
+          <small>{row.publicId}</small>
         </span>
       ),
     },
@@ -116,17 +209,32 @@ export default function SupportTickets() {
       key: "requester",
       header: "Raised By",
       width: 200,
-      render: (row) => (
-        <EntityCell
-          initials={row.requester.initials}
-          tone={row.requester.tone}
-          title={row.requester.name}
-          subtitle={<Badge tone={row.requester.type === "Parent" ? "info" : "brand"} size="sm">{row.requester.type}</Badge>}
-        />
-      ),
+      render: (row) =>
+        row.requester ? (
+          <EntityCell
+            initials={row.requester.initials}
+            tone={row.requester.tone}
+            title={row.requester.name}
+            subtitle={
+              <Badge tone={row.requester.type === "Parent" ? "info" : "brand"} size="sm">
+                {row.requester.type}
+              </Badge>
+            }
+          />
+        ) : (
+          <span className="cell-muted">—</span>
+        ),
     },
-    { key: "center", header: "Daycare Center", render: (row) => <span className="cell-muted">{row.centerName}</span> },
-    { key: "category", header: "Category", render: (row) => <span className="cell-muted">{row.category}</span> },
+    {
+      key: "center",
+      header: "Daycare Center",
+      render: (row) => <span className="cell-muted">{row.centerName}</span>,
+    },
+    {
+      key: "category",
+      header: "Category",
+      render: (row) => <span className="cell-muted">{row.category}</span>,
+    },
     { key: "priority", header: "Priority", render: (row) => <StatusPill status={row.priority} /> },
     { key: "status", header: "Status", render: (row) => <StatusPill status={row.status} /> },
     {
@@ -136,7 +244,7 @@ export default function SupportTickets() {
         row.assignee ? (
           <span className="tickets__assignee">
             <Avatar initials={row.assignee.initials} tone="brand" size={24} />
-            {row.assignee.name.split(" ")[0]}
+            {row.assignee.short}
           </span>
         ) : (
           <span className="cell-muted">Unassigned</span>
@@ -156,7 +264,7 @@ export default function SupportTickets() {
       key: "action",
       header: "Action",
       align: "right",
-      width: 120,
+      width: 110,
       render: (row) => (
         <span className="cell-actions">
           <Button
@@ -170,42 +278,19 @@ export default function SupportTickets() {
           >
             Open
           </Button>
-          <KebabMenu items={rowActions} onSelect={() => setActiveId(row.id)} />
         </span>
       ),
     },
   ];
 
-  return (
-    <div className={`page ${active ? "page--with-drawer" : ""}`.trim()}>
-      <PageHeader
-        title="Support Tickets"
-        subtitle="Queries raised by daycare centers and by parents using the Kribble app."
-        actions={
-          <>
-            <Button icon="upload">Export</Button>
-            <Button variant="primary" icon="plus">
-              New Ticket
-            </Button>
-          </>
-        }
-      />
-
-      <StatTiles tiles={tiles} />
-
-      <FilterBar
-        query={table.query}
-        onQueryChange={table.setQuery}
-        searchPlaceholder="Search by ticket ID, subject, requester or center..."
-        filters={table.filters}
-        onFilterChange={table.setFilter}
-        onReset={table.reset}
-      />
-
-      <Card>
+  const body = () => {
+    if (error) return <ErrorState error={error} onRetry={reloadQueue} />;
+    if (loading && !ticketRows) return <TableSkeleton rows={8} />;
+    return (
+      <>
         <DataTable
           columns={columns}
-          rows={table.rows}
+          rows={rows}
           onRowClick={(row) => setActiveId(row.id)}
           activeRowId={activeId}
           minWidth={1240}
@@ -213,7 +298,7 @@ export default function SupportTickets() {
             <EmptyState
               icon="headset"
               title="No tickets match those filters"
-              description="Try a different status or clear the filters to see the whole queue."
+              description="Try a different status, or clear the filters to see the whole queue."
               action={
                 <Button variant="secondary" size="sm" icon="rotateCcw" onClick={table.reset}>
                   Reset filters
@@ -222,23 +307,48 @@ export default function SupportTickets() {
             />
           }
         />
-
         <Pagination
           page={table.page}
           pageSize={table.pageSize}
-          total={table.total}
+          total={total}
           onPageChange={table.setPage}
           onPageSizeChange={table.setPageSize}
         />
-      </Card>
+      </>
+    );
+  };
 
-      <TicketDrawer
-        key={active?.id}
-        ticket={active}
-        onClose={() => setActiveId(null)}
-        onUpdate={updateTicket}
-        onReply={addReply}
+  return (
+    <div className={`page ${activeId ? "page--with-drawer" : ""}`.trim()}>
+      <PageHeader
+        title="Support Tickets"
+        subtitle="Queries raised by daycare centers and by parents using the Kribble app."
       />
+
+      <StatTiles tiles={tiles} />
+
+      <FilterBar
+        query={table.query}
+        onQueryChange={table.setQuery}
+        searchPlaceholder="Search by ticket number or subject..."
+        filters={table.filters}
+        onFilterChange={table.setFilter}
+        onReset={table.reset}
+      />
+
+      <Card>{body()}</Card>
+
+      {activeId ? (
+        <TicketDrawer
+          ticketId={activeId}
+          canWork={canWork}
+          agents={agents}
+          onClose={() => setActiveId(null)}
+          onChanged={refreshAll}
+          onDone={(message) => toast.success(message)}
+          onError={(message) => toast.error(message)}
+        />
+      ) : null}
     </div>
   );
 }

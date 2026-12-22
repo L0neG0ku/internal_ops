@@ -3,19 +3,23 @@ import useApiResource from "../../../hooks/useApiResource.js";
 import * as ops from "../../../api/ops.js";
 import { formatCurrency } from "../../../utils/format.js";
 import { invoiceSummary } from "../../../data/invoices.js";
-import { ticketCounts } from "../../../data/tickets.js";
 import "./StatCardsRow.css";
 
 /**
  * The five headline numbers.
  *
- * Centres and verifications are live. Support tickets and payments are still
- * mock: there is no ticketing or billing API yet, so those two cards carry a
- * "sample" note rather than pretending to be real.
+ * Centres, verifications and support tickets are live. Payments is still
+ * mock — there is no billing API yet — so that one card carries a "sample"
+ * note rather than pretending to be real.
  */
 export default function StatCardsRow() {
   const { data: centres, loading: centresLoading } = useApiResource(
     (signal) => ops.daycareStats({ signal }),
+    []
+  );
+
+  const { data: tickets, loading: ticketsLoading } = useApiResource(
+    (signal) => ops.ticketStats({ signal }),
     []
   );
   const { data: queue, loading: queueLoading } = useApiResource(
@@ -57,11 +61,15 @@ export default function StatCardsRow() {
     {
       id: "tickets",
       label: "Open Support Tickets",
-      value: String(ticketCounts.open),
-      delta: "sample data",
+      value: String(tickets?.open ?? 0),
+      // The number that needs acting on, not just the total.
+      delta: tickets?.awaiting_first_reply
+        ? `${tickets.awaiting_first_reply} awaiting a first reply`
+        : "all answered",
       direction: "flat",
-      tone: "success",
+      tone: tickets?.awaiting_first_reply ? "warning" : "success",
       icon: "headset",
+      loading: ticketsLoading && !tickets,
     },
     {
       id: "payments",

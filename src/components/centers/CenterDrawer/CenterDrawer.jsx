@@ -11,6 +11,7 @@ import Badge from "../../ui/Badge/Badge.jsx";
 import StatusPill from "../../ui/StatusPill/StatusPill.jsx";
 import Icon from "../../../icons/Icon.jsx";
 import { ErrorState } from "../../ui/LoadState/LoadState.jsx";
+import MapPin from "./MapPin.jsx";
 import DocumentList from "../../verifications/DocumentList/DocumentList.jsx";
 import PhotoGrid from "../../verifications/PhotoGrid/PhotoGrid.jsx";
 import useApiResource from "../../../hooks/useApiResource.js";
@@ -152,6 +153,13 @@ export default function CenterDrawer({ daycareId, canDecide, onClose, onSetListi
           <DrawerField label="Address" value={center.address} />
           <DrawerField label="Classrooms" value={center.classrooms} />
         </DrawerFields>
+      </DrawerSection>
+
+      {/* Directly under the address, because that is what it is: the part of
+          the address a machine can use. A parent's "centres near me" has
+          nothing to sort on until this is filled in. */}
+      <DrawerSection title="Map pin">
+        <MapPin center={center} canEdit={canDecide} onSaved={reload} />
       </DrawerSection>
 
       <DrawerSection title="Listing">

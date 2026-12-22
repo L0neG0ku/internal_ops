@@ -63,6 +63,19 @@ export const publishDaycare = (id) => api.post(`/ops/daycares/${id}/publish`);
 export const unpublishDaycare = (id, reason) =>
   api.post(`/ops/daycares/${id}/unpublish`, { reason });
 
+/**
+ * Set or clear a centre's map pin.
+ *
+ * Ops owns this because `PATCH /daycares/me` is locked once a centre leaves
+ * draft, so a published centre can never get coordinates from the owner
+ * console — and the parent app's "centres near me" has nothing to sort by
+ * until someone sets them.
+ *
+ * A PUT of the whole pin: pass nulls to take the centre off the map.
+ */
+export const setDaycareLocation = (id, latitude, longitude) =>
+  api.put(`/ops/daycares/${id}/location`, { latitude, longitude });
+
 // --- Staff ------------------------------------------------------------------
 export const userStats = (options) => api.get("/ops/users/stats", options);
 
@@ -74,4 +87,47 @@ export const listReviewers = (options) =>
   api.get("/ops/users", {
     ...options,
     params: { role: ["OPS_REVIEWER", "OPS_SUPER_ADMIN"], status: "ACTIVE", per_page: 100 },
+  });
+
+// --- Support tickets --------------------------------------------------------
+// The queue mirrors the verification queue's parameter spelling, so the same
+// FilterBar / useServerTable plumbing works unchanged.
+export const ticketStats = (options) => api.get("/ops/tickets/stats", options);
+
+/**
+ * @param {object} params
+ *   status, category, priority, assigned_to ("me" | "unassigned" | uuid),
+ *   daycare_id, q, page, per_page
+ */
+export const listTickets = (params, options) =>
+  api.get("/ops/tickets", { ...options, params });
+
+export const getTicket = (id, options) => api.get(`/ops/tickets/${id}`, options);
+
+/** `internal: true` leaves a note the requester never sees. */
+export const replyToTicket = (id, body, { internal = false } = {}) =>
+  api.post(`/ops/tickets/${id}/messages`, { body, internal });
+
+/**
+ * Status, priority, category and assignee. Pass `unassign: true` to clear the
+ * assignee — a null `assignee_user_id` means "leave it alone", because every
+ * field on this PATCH is optional.
+ */
+export const triageTicket = (id, changes) => api.patch(`/ops/tickets/${id}`, changes);
+
+/** Not terminal: a reply from the requester reopens it. */
+export const resolveTicket = (id) => api.post(`/ops/tickets/${id}/resolve`);
+
+/** Terminal. A new problem is a new ticket. */
+export const closeTicket = (id) => api.post(`/ops/tickets/${id}/close`);
+
+/** The agents a ticket can be assigned to. */
+export const listSupportAgents = (options) =>
+  api.get("/ops/users", {
+    ...options,
+    params: {
+      role: ["OPS_SUPPORT", "OPS_REVIEWER", "OPS_SUPER_ADMIN"],
+      status: "ACTIVE",
+      per_page: 100,
+    },
   });

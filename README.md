@@ -44,12 +44,16 @@ cd D:/KINDERLY/backend && ./venv/Scripts/python.exe scripts/create_ops_user.py
 | Dashboard — stat cards, queue, centre status | `/v1/ops/*` |
 | Dashboard — revenue, subscriptions, cities, activity | mock |
 | Verification Center | `/v1/ops/verification-requests/*`, `/v1/ops/documents/*` |
-| Daycare Centers | `/v1/ops/daycares/*` |
+| Daycare Centers | `/v1/ops/daycares/*` (incl. the map pin) |
 | Users & Admins | `/v1/ops/users/*` |
-| Subscriptions, Support Tickets, Reports, Notifications, Settings | mock |
+| Support Tickets | `/v1/ops/tickets/*` |
+| Subscriptions, Reports, Notifications, Settings | mock |
 
 The mock screens are waiting on backends that do not exist yet — there is no
-billing, ticketing or notification API. Their data lives in `src/data/`.
+billing or notification API. Their data lives in `src/data/`.
+
+`src/data/tickets.js` is now unused by any screen and is kept only as a
+reference for the shapes the UI was built against.
 
 ## How the API layer is put together
 
@@ -69,7 +73,13 @@ if a label looks wrong on screen, `mappers.js` is the file to open.
 
 ## Roles
 
-`OPS_SUPER_ADMIN` and `OPS_REVIEWER` can decide verifications. `OPS_SUPPORT`,
-`OPS_FINANCE` and `OPS_READONLY` see the same screens read-only; the decision
-buttons and bulk actions are hidden for them. The backend enforces this too —
-the UI just avoids offering a button that would 403.
+`OPS_SUPER_ADMIN` and `OPS_REVIEWER` can decide verifications. `OPS_FINANCE`
+and `OPS_READONLY` see the same screens read-only; the decision buttons and
+bulk actions are hidden for them. The backend enforces this too — the UI just
+avoids offering a button that would 403.
+
+Support is a separate permission, not the same list. `OPS_SUPPORT` can work a
+ticket — reply, triage, resolve, close — and still cannot approve a centre,
+because answering a parent and verifying a business are different jobs. See
+`can("support")` in `src/context/AuthProvider.jsx` and `OpsAgent` in the
+backend's `ops_support.py`.

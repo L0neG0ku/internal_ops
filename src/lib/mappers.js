@@ -384,6 +384,15 @@ export function mapDaycareDetail(detail) {
         .filter(Boolean)
         .join(", ") || "—",
     about: daycare.about,
+    // Numbers, not strings: the column is NUMERIC(10,7), which some drivers
+    // render as `"28.4595000"`. The drawer puts these straight into number
+    // inputs and compares them to detect an unsaved edit.
+    latitude: daycare.latitude === null || daycare.latitude === undefined
+      ? null
+      : Number(daycare.latitude),
+    longitude: daycare.longitude === null || daycare.longitude === undefined
+      ? null
+      : Number(daycare.longitude),
     openTime: daycare.open_time,
     closeTime: daycare.close_time,
     workingDays: daycare.working_days || [],
@@ -431,5 +440,111 @@ export function mapStaffUser(user) {
     lastLogin: relativeLabel(user.last_login_at),
     addedOn: formatIso(user.created_at),
     openAssignments: user.open_assignments ?? 0,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Support tickets
+// ---------------------------------------------------------------------------
+
+/** Enum -> the label the screen shows. "PARENT_COMPLAINT" title-cases badly. */
+export const TICKET_CATEGORY_LABELS = {
+  VERIFICATION: "Verification",
+  PAYMENTS: "Payments",
+  ACCOUNT: "Account",
+  TECHNICAL: "Technical",
+  PARENT_COMPLAINT: "Parent Complaint",
+  OTHER: "Other",
+};
+
+export const TICKET_STATUS_LABELS = {
+  OPEN: "Open",
+  IN_PROGRESS: "In Progress",
+  WAITING_FOR_RESPONSE: "Waiting for Response",
+  RESOLVED: "Resolved",
+  CLOSED: "Closed",
+};
+
+export const TICKET_PRIORITY_LABELS = {
+  URGENT: "Urgent",
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
+};
+
+/** Label -> enum, for the filter dropdowns. */
+const reverse = (labels) => (label) =>
+  Object.keys(labels).find((key) => labels[key] === label) || null;
+
+export const ticketCategoryValue = reverse(TICKET_CATEGORY_LABELS);
+export const ticketStatusValue = reverse(TICKET_STATUS_LABELS);
+export const ticketPriorityValue = reverse(TICKET_PRIORITY_LABELS);
+
+function mapTicketPerson(person, fallbackLabel = "Unknown") {
+  if (!person) return null;
+  const name = person.full_name || fallbackLabel;
+  return {
+    id: person.id,
+    name,
+    short: shortName(name),
+    initials: initialsOf(name),
+    tone: toneFor(person.id),
+    email: person.email,
+    phone: person.phone,
+    role: person.role,
+    // "Parent" or "Daycare" — the badge beside the requester's name. Derived
+    // from the role rather than stored, so it cannot disagree with the account.
+    type: person.role === "PARENT" ? "Parent" : "Daycare",
+  };
+}
+
+function mapTicketMessage(message) {
+  const stamp = splitTimestamp(message.created_at);
+  const agent = message.author_role === "agent";
+  return {
+    id: message.id,
+    body: message.body,
+    role: message.author_role,
+    author: message.author_name || (agent ? "Kribble" : "Requester"),
+    initials: initialsOf(message.author_name || (agent ? "Kribble" : "?")),
+    tone: agent ? "brand" : "info",
+    // Only ever true on the ops endpoints — the requester's thread is
+    // filtered in SQL, so this field cannot arrive set for them.
+    isInternal: Boolean(message.is_internal),
+    date: stamp.date,
+    time: stamp.time,
+  };
+}
+
+/** One row of GET /ops/tickets, and the drawer's full record. */
+export function mapTicket(ticket) {
+  const created = splitTimestamp(ticket.created_at);
+  return {
+    id: ticket.id,
+    publicId: ticket.public_id,
+    subject: ticket.subject,
+    category: TICKET_CATEGORY_LABELS[ticket.category] || humanEnum(ticket.category),
+    categoryValue: ticket.category,
+    priority: TICKET_PRIORITY_LABELS[ticket.priority] || humanEnum(ticket.priority),
+    priorityValue: ticket.priority,
+    status: TICKET_STATUS_LABELS[ticket.status] || humanEnum(ticket.status),
+    statusValue: ticket.status,
+
+    requester: mapTicketPerson(ticket.requester),
+    assignee: mapTicketPerson(ticket.assignee),
+
+    centerId: ticket.daycare_id,
+    centerName: ticket.daycare_name || "—",
+    centerPublicId: ticket.daycare_public_id,
+
+    createdOn: created,
+    lastActivity: relativeLabel(ticket.last_activity_at),
+    // Null means nobody has replied yet — the number the support screen is
+    // really about, so it is surfaced rather than formatted away.
+    firstResponse: ticket.first_response_at ? relativeLabel(ticket.first_response_at) : null,
+    resolvedOn: ticket.resolved_at ? formatIso(ticket.resolved_at) : null,
+    closedOn: ticket.closed_at ? formatIso(ticket.closed_at) : null,
+
+    messages: (ticket.messages || []).map(mapTicketMessage),
   };
 }

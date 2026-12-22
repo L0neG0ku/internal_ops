@@ -182,3 +182,60 @@
   font-size: 11.5px;
   color: var(--ink-400);
 }
+
+/* --- Map pin ------------------------------------------------------------ */
+.center-drawer__pin {
+  display: grid;
+  gap: 10px;
+}
+
+.center-drawer__pin-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.center-drawer__pin-hint {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-400);
+}
+
+.center-drawer__pin-warn {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.center-drawer__pin-warn svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.center-drawer__pin-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.center-drawer__pin-check {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--brand-600, var(--ink-700));
+  text-decoration: none;
+}
+
+.center-drawer__pin-check:hover {
+  text-decoration: underline;
+}

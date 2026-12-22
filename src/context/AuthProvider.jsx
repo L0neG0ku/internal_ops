@@ -17,6 +17,16 @@ const OPS_ROLES = [
 /** Roles allowed to change a verification outcome — mirrors OpsDecider. */
 const DECIDER_ROLES = ["OPS_SUPER_ADMIN", "OPS_REVIEWER"];
 
+/**
+ * Who can work a support ticket — reply, triage, resolve, close.
+ *
+ * Deliberately NOT the same list as DECIDER_ROLES. Answering a parent is not
+ * the same act as approving a centre: OPS_SUPPORT exists to do the first and
+ * must never do the second. The backend enforces this split in
+ * `ops_support.OpsAgent`; this is the UI avoiding buttons that would 403.
+ */
+const SUPPORT_ROLES = ["OPS_SUPER_ADMIN", "OPS_REVIEWER", "OPS_SUPPORT"];
+
 /** The API's UserOut, reshaped for the sidebar, topbar and permission checks. */
 function toAccount(user) {
   return {
@@ -30,6 +40,7 @@ function toAccount(user) {
     initials: initialsOf(user.full_name),
     avatarUrl: user.avatar_url,
     canDecide: DECIDER_ROLES.includes(user.role),
+    canSupport: SUPPORT_ROLES.includes(user.role),
     isSuperAdmin: user.role === "OPS_SUPER_ADMIN",
   };
 }
@@ -131,6 +142,7 @@ export default function AuthProvider({ children }) {
       can: (action) => {
         if (!user) return false;
         if (action === "decide") return user.canDecide;
+        if (action === "support") return user.canSupport;
         if (action === "manageStaff") return user.isSuperAdmin;
         return true;
       },
