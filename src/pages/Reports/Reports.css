@@ -65,3 +65,69 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* --- Real-data states --------------------------------------------------- */
+.reports__loading,
+.reports__refreshing,
+.reports__empty {
+  margin: 0;
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--ink-400);
+  text-align: center;
+}
+
+.reports__refreshing {
+  padding: 10px 0 0;
+}
+
+.reports__aside {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-400);
+}
+
+/* A short list of named numbers — too few values to be a chart, and a chart
+   of four facts makes the reader work harder than a list does. */
+.reports__facts {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reports__facts li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-700);
+}
+
+.reports__facts strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.reports__facts li.is-bad strong {
+  color: var(--danger);
+}
+
+.reports__facts--row {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+.reports__facts--row li {
+  display: grid;
+  gap: 2px;
+  justify-content: start;
+}
+
+.reports__facts--row small {
+  font-size: 11px;
+  color: var(--ink-400);
+}

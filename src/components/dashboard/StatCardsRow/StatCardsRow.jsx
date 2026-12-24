@@ -1,17 +1,10 @@
 import StatCard from "../StatCard/StatCard.jsx";
 import useApiResource from "../../../hooks/useApiResource.js";
 import * as ops from "../../../api/ops.js";
-import { formatCurrency } from "../../../utils/format.js";
-import { invoiceSummary } from "../../../data/invoices.js";
+import { formatPaise } from "../../../utils/format.js";
 import "./StatCardsRow.css";
 
-/**
- * The five headline numbers.
- *
- * Centres, verifications and support tickets are live. Payments is still
- * mock — there is no billing API yet — so that one card carries a "sample"
- * note rather than pretending to be real.
- */
+/** The five headline numbers. All five are counted; none is sample data. */
 export default function StatCardsRow() {
   const { data: centres, loading: centresLoading } = useApiResource(
     (signal) => ops.daycareStats({ signal }),
@@ -20,6 +13,11 @@ export default function StatCardsRow() {
 
   const { data: tickets, loading: ticketsLoading } = useApiResource(
     (signal) => ops.ticketStats({ signal }),
+    []
+  );
+
+  const { data: billing, loading: billingLoading } = useApiResource(
+    (signal) => ops.billingSummary({ signal }),
     []
   );
   const { data: queue, loading: queueLoading } = useApiResource(
@@ -73,12 +71,17 @@ export default function StatCardsRow() {
     },
     {
       id: "payments",
-      label: "Pending Payments",
-      value: formatCurrency(invoiceSummary.pendingAmount),
-      delta: "sample data",
+      label: "Unpaid Invoices",
+      value: formatPaise(billing?.outstanding_paise ?? 0),
+      // Overdue is the part that needs chasing; outstanding alone includes
+      // invoices that are simply not due yet.
+      delta: billing?.overdue_count
+        ? `${billing.overdue_count} overdue`
+        : "none overdue",
       direction: "flat",
-      tone: "danger",
+      tone: billing?.overdue_count ? "danger" : "success",
       icon: "receipt",
+      loading: billingLoading && !billing,
     },
   ];
 

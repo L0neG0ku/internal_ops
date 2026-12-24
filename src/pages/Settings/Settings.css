@@ -44,3 +44,137 @@
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
+
+/* --- Live settings ------------------------------------------------------ */
+.settings__loading {
+  margin: 0;
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--ink-400);
+  text-align: center;
+}
+
+.settings__notice,
+.settings__warn {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.settings__notice {
+  background: var(--surface-muted);
+  color: var(--ink-700);
+}
+
+.settings__warn {
+  margin: 12px 0 0;
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.settings__notice svg,
+.settings__warn svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.settings__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.settings__field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.settings__field-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.settings__field-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.settings__help {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-400);
+}
+
+.settings__hint,
+.settings__group-icon {
+  font-size: 11px;
+  color: var(--ink-400);
+}
+
+.settings__runtime {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.settings__runtime-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--ink-700);
+}
+
+.settings__runtime-row strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-900);
+}
+
+.settings__providers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 4px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.settings__providers li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-muted);
+  font-size: 11.5px;
+  text-transform: capitalize;
+  color: var(--ink-700);
+}
+
+.settings__providers li strong {
+  margin-left: auto;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.settings__providers li.is-on {
+  color: var(--success);
+}
+
+.settings__providers li.is-off {
+  color: var(--ink-400);
+}

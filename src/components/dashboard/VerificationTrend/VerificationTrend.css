@@ -1,3 +1,8 @@
 .verification-trend {
   justify-content: space-between;
 }
+
+.verification-trend__hint {
+  font-size: 11px;
+  color: var(--ink-400);
+}

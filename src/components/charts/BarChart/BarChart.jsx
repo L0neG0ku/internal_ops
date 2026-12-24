@@ -34,7 +34,7 @@ export default function BarChart({ bars, max, ticks = [0, 20, 40, 60, 80], heigh
           const x = plotLeft + slot * index + (slot - barWidth) / 2;
           const y = scale(bar.value, 0, max, plotBottom, plotTop);
           return (
-            <g key={bar.label} className="bar-chart__group">
+            <g key={bar.id ?? bar.label} className="bar-chart__group">
               <rect
                 className="bar-chart__bar"
                 x={x}

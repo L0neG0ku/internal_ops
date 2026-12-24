@@ -131,3 +131,44 @@ export const listSupportAgents = (options) =>
       per_page: 100,
     },
   });
+
+// --- Reports ----------------------------------------------------------------
+/** Everything the Reports screen draws, in one call. @param {string} range 7d|30d|90d|12m */
+export const reports = (range, options) =>
+  api.get("/ops/reports", { ...options, params: { range } });
+
+// --- Billing ----------------------------------------------------------------
+export const billingSummary = (options) => api.get("/ops/billing/summary", options);
+
+export const listPlans = (options) => api.get("/ops/billing/plans", options);
+
+/** What Kribble charges is data, not code — price and interval live in the row. */
+export const createPlan = (plan) => api.post("/ops/billing/plans", plan);
+export const updatePlan = (id, changes) => api.patch(`/ops/billing/plans/${id}`, changes);
+
+export const listSubscriptions = (params, options) =>
+  api.get("/ops/billing/subscriptions", { ...options, params });
+
+/** One subscription per centre: assigning again moves it rather than duplicating. */
+export const assignPlan = (body) => api.put("/ops/billing/subscriptions", body);
+
+export const setAutoRenew = (id, autoRenew) =>
+  api.patch(`/ops/billing/subscriptions/${id}/auto-renew`, { auto_renew: autoRenew });
+
+export const listOpsInvoices = (params, options) =>
+  api.get("/ops/billing/invoices", { ...options, params });
+
+// --- Activity feed ----------------------------------------------------------
+export const activity = (params, options) =>
+  api.get("/ops/activity", { ...options, params });
+
+export const activityCounts = (options) => api.get("/ops/activity/counts", options);
+
+/** Pass `{ all: true }` to clear everything. Safe to call twice. */
+export const markActivityRead = (body) => api.post("/ops/activity/read", body);
+
+// --- Settings ---------------------------------------------------------------
+export const getSettings = (options) => api.get("/ops/settings", options);
+
+/** All or nothing: the API refuses the whole change if any value is invalid. */
+export const updateSettings = (changes) => api.patch("/ops/settings", { changes });

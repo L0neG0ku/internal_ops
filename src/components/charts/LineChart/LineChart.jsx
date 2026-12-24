@@ -52,15 +52,24 @@ export default function LineChart({
           );
         })}
 
-        <path
-          className="line-chart__area"
-          d={`${smoothPath(coords)} L ${plotRight} ${plotBottom} L ${plotLeft} ${plotBottom} Z`}
-        />
-        <path className="line-chart__line" d={smoothPath(coords)} />
+        {/* A series needs two points to be a line. With none — the first
+            render before the API answers — `smoothPath` returns "", and the
+            area's `d` becomes " L 410 126 …", which the browser rejects with
+            "Expected moveto path command". Drawing nothing is both correct
+            and quiet. */}
+        {coords.length > 1 ? (
+          <>
+            <path
+              className="line-chart__area"
+              d={`${smoothPath(coords)} L ${plotRight} ${plotBottom} L ${plotLeft} ${plotBottom} Z`}
+            />
+            <path className="line-chart__line" d={smoothPath(coords)} />
+          </>
+        ) : null}
 
         {coords.map((point, index) => (
           <circle
-            key={point.label}
+            key={point.id ?? point.label}
             className={`line-chart__dot ${active === index ? "is-active" : ""}`}
             cx={point.x}
             cy={point.y}

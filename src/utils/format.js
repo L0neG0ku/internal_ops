@@ -26,3 +26,24 @@ export function compactIndian(value) {
   if (value >= 1000) return `${value / 1000}K`;
   return String(value);
 }
+
+/**
+ * Paise -> "₹2,999". Use this for anything that came from the API.
+ *
+ * Every amount the backend stores and sends is an integer number of paise;
+ * `formatCurrency` above takes rupees. Passing paise to it renders a figure
+ * a hundred times too large, which is exactly as wrong as it sounds and
+ * reads as plausible on screen — ₹2,99,900 is a believable price.
+ *
+ * The name is the point: `formatPaise(x)` at the call site says which unit
+ * x is in, so the mistake is visible while writing rather than after.
+ */
+export function formatPaise(paise) {
+  if (paise === null || paise === undefined) return "—";
+  return formatCurrency(Math.round(Number(paise) / 100));
+}
+
+/** Paise -> "3L" for chart axes, which are drawn in rupees. */
+export function compactPaise(paise) {
+  return compactIndian(Math.round(Number(paise || 0) / 100));
+}
